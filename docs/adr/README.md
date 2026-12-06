@@ -26,4 +26,11 @@ What this makes easy, and what it makes hard.
 
 | ADR | Title | Status | Date |
 | --- | --- | --- | --- |
-| — | None yet | — | — |
+| [001](001-in-process-import-pipeline.md) | The import pipeline runs in-process, not as a service | Proposed | 2026-12-06 |
+| [002](002-shared-validation-rules.md) | Validation rules live in one shared package | Proposed | 2026-12-06 |
+| [003](003-stable-reject-reason-codes.md) | Reject reasons are stable machine-readable keys | Proposed | 2026-12-06 |
+
+All three are **Proposed** — they are open for the team to agree or challenge. ADR-001
+carries the most risk if it is wrong, because it changes how the API and the pipeline
+connect.
+

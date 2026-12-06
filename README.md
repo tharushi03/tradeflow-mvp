@@ -26,7 +26,6 @@ reaching `main`.
 12. [Team](#12-team)
 13. [Where we are](#13-where-we-are)
 14. [Contributing](#14-contributing)
-
 ---
 
 ## 1. What TradeFlow does
@@ -185,11 +184,14 @@ tradeflow-mvp/
 │   ├── api/            # Pytest + HTTPX, the backend as a user → #26
 │   ├── e2e/            # Playwright, the real website        → #33
 │   └── performance/    # k6, many users at once              → #34
+├── shared/             # schemas, validation rules, reject reasons — one source of truth
 ├── db/
 │   └── migrations/     # Alembic                             → #8
 ├── monitoring/         # Prometheus + Grafana config         → #31 #36
 ├── sample-data/        # valid and invalid trade files       → #9
 ├── docs/               # architecture, test plan, decisions   → #5 #15 #41 #46
+│   ├── role-views.md   # the architecture from four role perspectives
+│   ├── test-strategy.md# the test plan: levels, techniques, traceability
 │   └── adr/            # architecture decision records
 ├── backlog/            # backlog CSV and the GitHub importer
 ├── .github/
@@ -354,12 +356,34 @@ Severity decides response order, not fix order. Critical bugs are fixed first.
 
 | Member | Role | You build | You help with |
 | --- | --- | --- | --- |
-| Tharushi | Data Engineer / DevOps / SE | Import pipeline, validation rules, database, data quality checks, Docker, CI/CD, monitoring | Backend, test automation in CI |
-| Zeenath | QA Engineer | Test plan, test cases, API tests, E2E tests, performance tests, bug process, test report | Acceptance criteria and data quality rules |
+| Tharushi | SE / Data / DevOps | Import pipeline, validation rules, database, data quality checks, Docker, CI/CD, monitoring | Backend, test automation in CI |
 | Deshani | Software Engineer | Trade API, business rules, all UI screens, unit tests for her code | API design, test-friendly UI |
-| Chamal | Software Engineer | Documentation: architecture, data pipeline design, WBS | Reviews and documentation |
+| Zeenath | QA Engineer | Test plan, test cases, API tests, E2E tests, performance tests, bug process, test report | Acceptance criteria and data quality rules |
+| Jude | Project Manager | Delivery sequence, board, quality gates, risk register, demo | Keeps the dependency chain honest |
+| Chamal | Product Owner | Acceptance criteria, priority order, scope | Decides what "done" means |
 
 Nobody works alone, and every pull request is reviewed by someone else.
+
+**How the work flows.** The direction of the arrows never changes, whatever the sprint:
+
+```
+Product Owner  ──acceptance criteria──▶  Data / DevOps
+                                        (rules, schemas, reasons)
+                                                │
+                                                ▼
+                                          SE  (API, UI)
+                                                │
+                                                ▼
+                                          QA  (levels, techniques, suites)
+                                                │
+                                                ▼
+                                          PM  (gates, board, demo)
+```
+
+Data defines the contracts, SE builds against them, QA verifies both, PM holds the line on
+the gates. See [`docs/role-views.md`](docs/role-views.md) for the same picture drawn from
+each role's side, and [`docs/test-strategy.md`](docs/test-strategy.md) for the test plan.
+
 
 ## 13. Where we are
 
@@ -377,13 +401,26 @@ Two sprints of one week each. The full task list with owners and due dates is in
 **Done so far**
 
 - [x] Repository, board, labels and issue templates (#2, #3)
-- [x] README and folder skeleton (#4 — this repository)
+- [x] README and folder skeleton (#4)
+- [x] Role-view architecture diagrams and the test strategy ([docs/](docs/))
 - [ ] Docker Compose, database, sample data, CI (#7–#10)
 
 **Next up**
 
 - [ ] Trade API and import pipeline (#12–#19)
 - [ ] Test plan, test cases and the first suites (#5, #6, #15, #24–#26)
+
+**Decisions waiting on the team**
+
+| Decision | Where |
+| --- | --- |
+| The import pipeline runs in-process, not as a service | [ADR-001](docs/adr/001-in-process-import-pipeline.md) |
+| Validation rules live in one shared package | [ADR-002](docs/adr/002-shared-validation-rules.md) |
+| Reject reasons are stable machine-readable keys | [ADR-003](docs/adr/003-stable-reject-reason-codes.md) |
+
+All three are **proposed**. ADR-001 carries the most risk if it is wrong, because it
+changes how the API and the pipeline connect.
+
 
 ## 14. Contributing
 
