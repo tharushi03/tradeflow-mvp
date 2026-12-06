@@ -1,14 +1,37 @@
-# Trade Management System (TMS)
+# TradeFlow
 
-A web application for recording, viewing and managing trade transactions. It imports trade data from external sources, validates it, and stores it in a database. Automated testing, data quality checks and a CI/CD pipeline stop defective changes from being deployed.
+A web application for recording, viewing and managing trade transactions. It imports trade
+data from external sources, validates every row, and stores what is valid in a database.
+Automated tests, data quality checks and a CI/CD pipeline stop defective changes from
+reaching `main`.
 
-> Status: **Project kickoff (Nov 2026)**. MVP in progress.
+> **Status: Sprint 1 — repository skeleton in place, application under construction.**
+> Demo target: 13 December 2026. See [section 13](#13-where-we-are) for what is done.
 
 ---
 
-## 1. Project overview
+## Table of contents
 
-Trading teams need trade records they can trust. TMS gives users one place to:
+1. [What TradeFlow does](#1-what-tradeflow-does)
+2. [Objectives](#2-objectives)
+3. [Scope](#3-scope)
+4. [Trade data model](#4-trade-data-model)
+5. [Architecture](#5-architecture)
+6. [Tech stack](#6-tech-stack)
+7. [Repository structure](#7-repository-structure)
+8. [Getting started](#8-getting-started)
+9. [Testing and quality](#9-testing-and-quality)
+10. [Defect reporting](#10-defect-reporting)
+11. [Glossary](#11-glossary)
+12. [Team](#12-team)
+13. [Where we are](#13-where-we-are)
+14. [Contributing](#14-contributing)
+
+---
+
+## 1. What TradeFlow does
+
+Trading teams need trade records they can trust. TradeFlow gives users one place to:
 
 - **Record** trades manually through a web form
 - **View, search and filter** trades
@@ -16,7 +39,17 @@ Trading teams need trade records they can trust. TMS gives users one place to:
 - **Import** trade files (CSV/JSON) from external sources
 - **Validate** each imported row and get a report of rejected rows with the reason for each one
 
-Quality is a core feature of the project, not something added at the end. The project includes automated tests, data quality checks, performance tests, monitoring and a defect-reporting workflow.
+Think of it like a bank's record book, but digital and careful. People can write in trades one
+by one, or bring in a whole file of trades at once. Before anything is saved, the system
+checks every row: good rows are kept, bad rows are rejected with a clear reason.
+
+**Trade data is not live market data.** Prices jumping up and down on a screen are market
+data, and we do not touch that. Trade data records a deal that already happened, so we never
+need real-time feeds.
+
+Quality is a core feature of the project, not something added at the end. The repository
+includes automated tests, data quality checks, performance tests, monitoring and a
+defect-reporting workflow. A working app with no tests would be only half done.
 
 ## 2. Objectives
 
@@ -34,7 +67,7 @@ Quality is a core feature of the project, not something added at the end. The pr
 | Trade CRUD | Cancel is a status change. Trades are never hard-deleted |
 | Trade list | Search, filter (date, instrument, side, status), pagination |
 | File import | CSV and JSON upload |
-| Row validation and rejection report | Rules listed in section 4 |
+| Row validation and rejection report | Rules listed in [pipeline/README.md](pipeline/README.md) |
 | Import history and audit log | Who imported what, when, and the result |
 | Data quality checks | Nulls, duplicates, value ranges, freshness |
 | Automated tests | Unit, API and UI end-to-end tests |
@@ -45,14 +78,14 @@ Quality is a core feature of the project, not something added at the end. The pr
 
 ### Stretch goals
 
-- Scheduled import from a mock broker API
-- Login with roles (trader / viewer)
+- Scheduled import from a mock broker API (#45)
+- Login with roles (trader / viewer) (#44)
 
 ### Out of scope
 
 - Real market data, P&L calculation, settlement and multi-tenancy
 
-## 4. Trade data model (draft)
+## 4. Trade data model
 
 | Field | Type | Validation rule |
 | --- | --- | --- |
@@ -68,7 +101,24 @@ Quality is a core feature of the project, not something added at the end. The pr
 | `trader` | string | Required |
 | `status` | enum | `NEW`, `AMENDED`, `CANCELLED` |
 
-## 5. Proposed architecture
+Example row — on 20 November a trader called Nimal bought 500 John Keells shares at
+Rs. 195.50 each from ABC Securities:
+
+| Field | Value |
+| --- | --- |
+| `trade_id` | `T1001` |
+| `trade_date` | `2026-11-20` |
+| `settlement_date` | `2026-11-24` |
+| `instrument` | `JKH.N0000` |
+| `side` | `BUY` |
+| `quantity` | `500` |
+| `price` | `195.50` |
+| `currency` | `LKR` |
+| `counterparty` | `ABC Securities` |
+| `trader` | `Nimal` |
+| `status` | `NEW` |
+
+## 5. Architecture
 
 ```
  ┌──────────────┐   REST    ┌───────────────────┐         ┌──────────────────┐
@@ -89,6 +139,22 @@ Quality is a core feature of the project, not something added at the end. The pr
  A failed step blocks the merge and the deploy.
 ```
 
+### The parts
+
+| Part | What it does | Tool |
+| --- | --- | --- |
+| Frontend (UI) | The screens users click on: trade list, form, import page | Next.js |
+| Backend (API) | Takes requests from the screens, applies the rules, talks to the database | FastAPI (Python) |
+| Import pipeline | Reads uploaded files, checks every row, splits good from bad | Python, Pandas, Pydantic |
+| Database | Keeps trades, import history, rejected rows and the change log | PostgreSQL |
+| Data quality checks | Checks the stored data stays clean: no blanks, duplicates or impossible values | Great Expectations |
+| Containers | Packs each part so it runs the same on every laptop | Docker, Docker Compose |
+| CI/CD pipeline | Runs all checks on every code change and only ships what passes | GitHub Actions |
+| Monitoring | Live dashboard: how busy the app is, errors, speed, import results | Prometheus, Grafana |
+
+You do not need to master every tool. Each person goes deep on the parts they own and only
+needs the basic idea of the rest.
+
 ## 6. Tech stack
 
 | Layer | Technology |
@@ -96,7 +162,7 @@ Quality is a core feature of the project, not something added at the end. The pr
 | Frontend | Next.js, TypeScript |
 | Backend API | Python, FastAPI |
 | Import and validation | Pandas, Pydantic |
-| Data quality | Great Expectations (or Pandera) |
+| Data quality | Great Expectations |
 | Database | PostgreSQL, Alembic migrations |
 | Unit and API tests | Pytest, pytest-cov |
 | UI E2E tests | Playwright |
@@ -110,63 +176,229 @@ Quality is a core feature of the project, not something added at the end. The pr
 ## 7. Repository structure
 
 ```
-trade-management-system/
-├── backend/            # FastAPI app: trade API
-├── pipeline/           # import, validation, data quality checks
-├── frontend/           # Next.js UI
+tradeflow-mvp/
+├── backend/            # FastAPI app: trade API              → #12 #13 #16 #20 #22
+├── pipeline/           # import, validation, data quality    → #14 #17 #19 #27 #30
+├── frontend/           # Next.js UI                           → #18 #23 #28 #29
 ├── tests/
-│   ├── e2e/            # Playwright
-│   └── performance/    # k6 scripts
-├── db/migrations/      # Alembic
-├── monitoring/         # Prometheus + Grafana config
-├── sample-data/        # valid and invalid trade files
-├── docs/               # architecture, test plan, decisions
-├── .github/workflows/  # CI/CD
-├── docker-compose.yml
+│   ├── unit/           # Pytest, one piece of code           → #24 #25
+│   ├── api/            # Pytest + HTTPX, the backend as a user → #26
+│   ├── e2e/            # Playwright, the real website        → #33
+│   └── performance/    # k6, many users at once              → #34
+├── db/
+│   └── migrations/     # Alembic                             → #8
+├── monitoring/         # Prometheus + Grafana config         → #31 #36
+├── sample-data/        # valid and invalid trade files       → #9
+├── docs/               # architecture, test plan, decisions   → #5 #15 #41 #46
+│   └── adr/            # architecture decision records
+├── backlog/            # backlog CSV and the GitHub importer
+├── .github/
+│   ├── ISSUE_TEMPLATE/ # bug and feature templates
+│   ├── workflows/      # CI/CD                               → #10 #32 #35 #37
+│   └── PULL_REQUEST_TEMPLATE.md
+├── .editorconfig
+├── .env.example        # copy to .env — never commit .env
+├── .gitignore
+├── CONTRIBUTING.md     # branch naming, commit format, DoD
+├── LICENSE
 └── README.md
 ```
 
+Every folder carries a short `README.md` explaining what belongs in it, who owns it and
+which backlog issue fills it. Start there before you add code.
+
 ## 8. Getting started
 
-> To be completed once the skeleton is in place.
+### Prerequisites
+
+| Tool | Version | Needed for |
+| --- | --- | --- |
+| Git | 2.30+ | Everything |
+| Docker Desktop | 4.x | Postgres and the local stack |
+| Python | 3.11+ | Backend, pipeline, tests |
+| Node.js | 20+ | Frontend, Playwright |
+| k6 | 0.50+ | Performance tests |
+
+### Clone and configure
 
 ```bash
-git clone https://github.com/<org>/trade-management-system.git
-cd trade-management-system
+git clone https://github.com/tharushi03/tradeflow-mvp.git
+cd tradeflow-mvp
 cp .env.example .env
+```
+
+`.env` holds the local database credentials and service ports. It is git-ignored — never
+commit it.
+
+### Run the stack
+
+> **Coming with #7.** The Docker Compose file is the next thing to land. The commands below
+> are the intended interface; until then, run the services individually.
+
+```bash
 docker compose up --build
 ```
 
-- UI: http://localhost:3000
-- API docs: http://localhost:8000/docs
-- Grafana: http://localhost:3001
+| Service | URL |
+| --- | --- |
+| UI | http://localhost:3000 |
+| API docs | http://localhost:8000/docs |
+| Grafana | http://localhost:3001 |
+
+### Run a service on its own
+
+```bash
+# Database
+docker compose up -d db
+
+# API
+cd backend && pip install -r requirements.txt && uvicorn app.main:app --reload
+
+# Frontend
+cd frontend && npm install && npm run dev
+```
+
+### Run the tests
+
+```bash
+cd backend && pytest ../tests/unit ../tests/api --cov   # unit + API
+cd frontend && npx playwright test ../tests/e2e          # end to end
+k6 run tests/performance/list-trades.js                  # performance
+```
 
 ## 9. Testing and quality
 
-| Check | Tool | Runs | Gate |
-| --- | --- | --- | --- |
-| Lint | Ruff, ESLint | Every PR | No errors |
-| Unit tests + coverage | Pytest | Every PR | All pass, coverage ≥ 70% (to confirm) |
-| API tests | Pytest + HTTPX | Every PR | All pass |
-| Data quality | Great Expectations | Every PR + every import | All expectations pass |
-| UI E2E | Playwright | Every PR | All pass |
-| Performance | k6 | Merge to `main` | p95 latency threshold (to confirm) |
+| Check | Tool | Runs | Gate | Owner |
+| --- | --- | --- | --- | --- |
+| Lint | Ruff, ESLint | Every PR | No errors | Whoever wrote the code |
+| Unit tests + coverage | Pytest | Every PR | All pass, coverage ≥ 70% | Whoever wrote the code |
+| API tests | Pytest + HTTPX | Every PR | All pass | Zeenath |
+| Data quality | Great Expectations | Every PR + every import | All expectations pass | Tharushi |
+| UI E2E | Playwright | Every PR | All pass | Zeenath |
+| Performance | k6 | Merge to `main` | p95 latency under the threshold | Zeenath |
 
-**Defects** are reported on GitHub Issues using the *Bug* template (steps, expected, actual, severity, environment). Labels: `bug`, `severity:critical|major|minor`, `priority:high|low`. A bug is closed only after QA re-tests it.
+The golden rule: a bug found by a robot before we merge is cheap. A bug found during the
+demo is expensive.
 
-## 10. Team
+Each quality practice produces proof an examiner can see:
 
-| Member | Role | Main responsibilities |
+| Practice | Proof we show | Owner |
 | --- | --- | --- |
-| Tharushi | Data Engineer / DevOps / SE | Import pipeline, validation, DB schema, data quality, Docker, CI/CD, monitoring |
-| Zeenath | QA Engineer | Test strategy, API/E2E/performance tests, defect workflow, quality gates |
-| Deshani | Software Engineer | Trade API, business logic, frontend UI |
+| Unit tests | Green test run + coverage % | Whoever wrote the code |
+| API tests | Test report in CI | Zeenath |
+| E2E tests | Playwright report and screenshots | Zeenath |
+| Data quality checks | Data quality report per import | Tharushi |
+| Performance tests | k6 report: speed and error rate | Zeenath |
+| CI/CD quality gates | Red/green checks on every pull request | Tharushi |
+| Monitoring | Grafana dashboard | Tharushi |
+| Defect reporting | Bug list on GitHub with history | Zeenath |
 
-## 11. Contributing
+## 10. Defect reporting
+
+Defects are reported on GitHub Issues using the [bug template](.github/ISSUE_TEMPLATE/bug.md).
+Every bug needs the steps to reproduce, the expected result, the actual result, the severity
+and the environment.
+
+**Labels**
+
+| Label | Meaning |
+| --- | --- |
+| `bug` | Something is not working |
+| `severity:critical` | The app is unusable, data is lost or corrupted, or security is affected |
+| `severity:major` | A core feature is broken with no workaround |
+| `severity:minor` | A defect with a workaround, or a cosmetic problem |
+
+**Triage process**
+
+1. **Report** — the tester files the bug from the template and sets a severity.
+2. **Triage** — the team agrees the severity and confirms it is reproducible. Not reproducible
+   is closed as `invalid` with the reason recorded.
+3. **Assign** — a developer picks it up and links their pull request with `Closes #<n>`.
+4. **Fix** — the fix ships with a test that fails without the change.
+5. **Re-test** — QA re-tests against the fix. A bug is closed **only after** QA re-tests it.
+6. **Report** — the test summary in `docs/test-report.md` (#41) lists every defect and its
+   final status.
+
+Severity decides response order, not fix order. Critical bugs are fixed first.
+
+## 11. Glossary
+
+| Word | Plain meaning |
+| --- | --- |
+| API | The "door" the frontend uses to ask the backend for things, e.g. "give me all trades" |
+| Endpoint | One specific door of the API, e.g. `POST /trades` (add a trade) |
+| CRUD | Create, Read, Update, Delete — the four basic things you do with records |
+| CSV / JSON | Two common file formats for data. CSV looks like a spreadsheet; JSON looks like `{"price": 195.5}` |
+| Validation | Checking a value follows the rules before saving it |
+| Data quality | How clean and trustworthy the stored data is overall |
+| Pipeline (data) | A chain of steps data goes through: read → check → save |
+| Pipeline (CI/CD) | A chain of automatic checks code goes through before going live |
+| CI | Continuous Integration: every change is automatically built and tested |
+| CD | Continuous Deployment: changes that pass are automatically put online |
+| Quality gate | A check that must pass, or the change is blocked |
+| Repo (repository) | The project's folder on GitHub, with full history |
+| Branch | Your own copy of the code to work on without touching the main version |
+| Pull request (PR) | A request to add your branch's changes to `main`, where others review them |
+| Merge | Joining approved changes into `main` |
+| Docker container | A sealed box that runs one part of the app the same way everywhere |
+| Staging | A practice copy of the live website, used for testing and for the demo |
+| Coverage | The percentage of our code that tests actually run |
+| p95 latency | 95% of requests are faster than this time. A common speed measure |
+| Defect / bug | Something that does not work as expected |
+| Severity | How bad a bug is: critical, major or minor |
+| Acceptance criteria | The exact conditions a feature must meet to count as done |
+| Sprint | A fixed block of work time. One week for us |
+| Backlog | The full list of work still to do |
+
+## 12. Team
+
+| Member | Role | You build | You help with |
+| --- | --- | --- | --- |
+| Tharushi | Data Engineer / DevOps / SE | Import pipeline, validation rules, database, data quality checks, Docker, CI/CD, monitoring | Backend, test automation in CI |
+| Zeenath | QA Engineer | Test plan, test cases, API tests, E2E tests, performance tests, bug process, test report | Acceptance criteria and data quality rules |
+| Deshani | Software Engineer | Trade API, business rules, all UI screens, unit tests for her code | API design, test-friendly UI |
+| Chamal | Software Engineer | Documentation: architecture, data pipeline design, WBS | Reviews and documentation |
+
+Nobody works alone, and every pull request is reviewed by someone else.
+
+## 13. Where we are
+
+Two sprints of one week each. The full task list with owners and due dates is in the
+[backlog CSV](backlog/backlog.csv) and on the `tradeflow core` GitHub project board.
+
+| When | What |
+| --- | --- |
+| 30 Nov | Kickoff meeting; repo and board ready |
+| 30 Nov – 6 Dec (Sprint 1) | Skeleton running in Docker; database; sample data; core trade API; import pipeline with validation; trade list page; test plan and test cases; first CI checks |
+| 6 Dec | Sprint 1 review: show what works, plan Sprint 2 |
+| 7 – 12 Dec (Sprint 2) | Import page and form; all test suites; data quality reports; auto-deploy to staging; monitoring; bug hunt and fixes; test report |
+| 13 Dec | Final demo and submission |
+
+**Done so far**
+
+- [x] Repository, board, labels and issue templates (#2, #3)
+- [x] README and folder skeleton (#4 — this repository)
+- [ ] Docker Compose, database, sample data, CI (#7–#10)
+
+**Next up**
+
+- [ ] Trade API and import pipeline (#12–#19)
+- [ ] Test plan, test cases and the first suites (#5, #6, #15, #24–#26)
+
+## 14. Contributing
+
+Full rules are in [CONTRIBUTING.md](CONTRIBUTING.md). The short version:
 
 - `main` is protected. All changes go in through pull requests.
-- Branch from `main` as `<type>/<issue#>-<short-name>`, e.g. `feature/12-trade-import`, `fix/31-duplicate-trade-id`.
-- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `test:`, `docs:`, `ci:`, `chore:`.
-- A PR needs **green CI and one approval** before it can merge. Use squash-and-merge and delete the branch afterwards.
+- Branch from `main` as `<type>/<issue#>-<short-name>`, e.g. `feature/12-trade-import`,
+  `fix/31-duplicate-trade-id`.
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`,
+  `fix:`, `test:`, `docs:`, `ci:`, `chore:`.
+- A PR needs **green CI and one approval** before it can merge. Use squash-and-merge and
+  delete the branch afterwards.
 - Link the issue in the PR description (`Closes #12`). Keep PRs small.
-- **Definition of Done:** merged, tests passing in CI, acceptance criteria checked by QA, docs updated.
+- **Definition of Done:** merged, tests passing in CI, acceptance criteria checked by QA,
+  docs updated.
+
+If a word or tool in this README is new to you, that is expected. Ask in the group chat or
+comment on the issue. Nobody should be stuck for more than an hour without asking.
