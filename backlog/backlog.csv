@@ -1,0 +1,46 @@
+ID,Task,Owner,Due,Status,Priority,Sprint,Epic,Done when
+TMS-01,"Hold kickoff meeting; agree scope, roles and stack",All,2026-11-30,To do,Must,Sprint 1,Setup,Kickoff checklist in the plan doc is fully ticked
+TMS-02,"Create GitHub org and repo, protect main, invite team",Tharushi,2026-11-30,To do,Must,Sprint 1,Setup,All 3 can push branches; direct push to main is blocked
+TMS-03,"Set up project board, labels, issue and PR templates",Tharushi,2026-12-01,To do,Must,Sprint 1,Setup,Board has 6 columns; Bug and Feature templates work
+TMS-04,Push README and repo folder skeleton,Tharushi,2026-12-01,To do,Must,Sprint 1,Docs,README on main; folders match the plan
+TMS-05,Write test plan and test strategy,Zeenath,2026-12-02,To do,Must,Sprint 1,Testing,"docs/test-plan.md covers scope, test levels, tools, entry/exit criteria"
+TMS-06,Write acceptance criteria for all Must stories,Zeenath,2026-12-02,To do,Must,Sprint 1,Testing,Every Must issue has Given/When/Then criteria
+TMS-07,"Docker Compose with Postgres, FastAPI and Next.js skeletons",Tharushi,2026-12-02,To do,Must,Sprint 1,DevOps,docker compose up starts all 3; health endpoint returns 200
+TMS-08,"DB schema + Alembic migration (trades, import_runs, rejected_rows, audit_log)",Tharushi,2026-12-02,To do,Must,Sprint 1,Data,Migration runs clean on an empty database
+TMS-09,"Sample data generator: valid + invalid rows, 20 / 1k / 100k sizes",Tharushi,2026-12-03,To do,Must,Sprint 1,Data,sample-data/ has 3 sizes plus a file of known bad rows
+TMS-10,CI workflow: lint + unit tests on every PR,Tharushi,2026-12-03,To do,Must,Sprint 1,CI/CD,PR shows a required check; a failing test blocks merge
+TMS-11,Bug report template + defect triage process,Zeenath,2026-12-03,To do,Must,Sprint 1,Defects,Severity and priority labels defined; process written in README
+TMS-12,API: create trade (POST /trades) with validation,Deshani,2026-12-03,To do,Must,Sprint 1,Backend,Invalid fields return 422 with field-level errors
+TMS-13,"API: list trades with search, filter and pagination",Deshani,2026-12-04,To do,Must,Sprint 1,Backend,"Filters by date, instrument, side and status work"
+TMS-14,Pipeline: parse CSV and JSON trade files,Tharushi,2026-12-04,To do,Must,Sprint 1,Data pipeline,Both formats load; a broken file gives a clear error
+TMS-15,"Design test cases (functional, validation, boundary)",Zeenath,2026-12-04,To do,Must,Sprint 1,Testing,Each test case traces to an acceptance criterion
+TMS-16,"API: get, update and cancel a trade",Deshani,2026-12-05,To do,Must,Sprint 1,Backend,Cancel sets status CANCELLED; nothing is hard-deleted
+TMS-17,Pipeline: row validation rules with reject reasons,Tharushi,2026-12-05,To do,Must,Sprint 1,Data pipeline,Every rule in the plan is enforced; each reject has a reason
+TMS-18,UI: trade list page with filters,Deshani,2026-12-05,To do,Must,Sprint 1,Frontend,List loads from the API; filters and paging work
+TMS-19,"Pipeline: save valid rows, rejected rows and import summary",Tharushi,2026-12-06,To do,Must,Sprint 1,Data pipeline,import_runs shows accepted and rejected counts
+TMS-20,"Audit log on create, update and cancel",Deshani,2026-12-06,To do,Must,Sprint 1,Backend,"Each change records who, what and when"
+TMS-21,Sprint 1 review + plan Sprint 2,All,2026-12-06,To do,Must,Sprint 1,Setup,Sprint 1 work demoed; Sprint 2 tasks confirmed
+TMS-22,API: import upload endpoint + import history,Deshani,2026-12-08,To do,Must,Sprint 2,Backend,POST /imports runs the pipeline; GET /imports lists runs
+TMS-23,UI: create / edit trade form with client-side validation,Deshani,2026-12-08,To do,Must,Sprint 2,Frontend,Same rules as the API; errors shown per field
+TMS-24,Unit tests: pipeline and validation,Tharushi,2026-12-08,To do,Must,Sprint 2,Testing,Coverage report in CI is at least 70%
+TMS-25,Unit tests: API business logic,Deshani,2026-12-08,To do,Must,Sprint 2,Testing,Tests run in CI and pass
+TMS-26,API test suite (pytest + httpx),Zeenath,2026-12-08,To do,Must,Sprint 2,Testing,Every endpoint has happy-path and error-case tests
+TMS-27,Great Expectations suite on the trades table,Tharushi,2026-12-08,To do,Must,Sprint 2,Data quality,"Checks nulls, duplicates, value ranges and valid enums"
+TMS-28,"UI: import page with upload, results and rejected rows",Deshani,2026-12-09,To do,Must,Sprint 2,Frontend,Shows accepted/rejected counts and each reject reason
+TMS-29,UI: cancel trade action,Deshani,2026-12-09,To do,Must,Sprint 2,Frontend,Confirm step; status updates in the list
+TMS-30,Data quality report per import,Tharushi,2026-12-09,To do,Must,Sprint 2,Data quality,HTML/JSON report saved and linked from the import run
+TMS-31,Expose /metrics in API and pipeline,Deshani,2026-12-09,To do,Must,Sprint 2,Monitoring,"Request count, errors, latency, rows accepted/rejected exposed"
+TMS-32,"CI: add API, data quality and E2E tests + coverage gate",Tharushi,2026-12-09,To do,Must,Sprint 2,CI/CD,Any failing gate blocks merge
+TMS-33,"E2E tests (Playwright): create, edit, cancel, import",Zeenath,2026-12-10,To do,Must,Sprint 2,Testing,Runs in CI; trace and screenshot saved on failure
+TMS-34,Performance tests (k6): 100k-row import and list endpoint,Zeenath,2026-12-10,To do,Must,Sprint 2,Performance,Report shows p95 latency and error rate
+TMS-35,Build Docker images + auto-deploy to staging on merge,Tharushi,2026-12-10,To do,Must,Sprint 2,CI/CD,A merge to main updates the staging URL
+TMS-36,Prometheus + Grafana dashboard,Tharushi,2026-12-10,To do,Must,Sprint 2,Monitoring,Dashboard shows API and import metrics
+TMS-37,SonarCloud code quality gate,Tharushi,2026-12-10,To do,Should,Sprint 2,CI/CD,Quality gate status shown on every PR
+TMS-38,Exploratory testing session; log defects,Zeenath,2026-12-11,To do,Must,Sprint 2,Defects,"Defects logged with steps, severity and screenshots"
+TMS-39,"Update README: setup, testing, quality gates",All,2026-12-11,To do,Must,Sprint 2,Docs,A new member can run the app from the README alone
+TMS-40,Fix critical and major defects; QA re-test,All,2026-12-12,To do,Must,Sprint 2,Defects,No open critical or major bugs
+TMS-41,"Test summary report (results, coverage, performance, defects)",Zeenath,2026-12-12,To do,Must,Sprint 2,Testing,docs/test-report.md complete
+TMS-42,Demo script + seeded demo data on staging,Tharushi,2026-12-12,To do,Must,Sprint 2,Delivery,Full dry run done end to end
+TMS-43,Final demo and submission,All,2026-12-13,To do,Must,Sprint 2,Delivery,Demo given; repo and docs submitted
+TMS-44,Login with roles (trader / viewer),Deshani,,To do,Could,Backlog,Backend,Viewer cannot create or edit trades
+TMS-45,Scheduled import from a mock broker API,Tharushi,,To do,Could,Backlog,Data pipeline,Trades pulled on a schedule and validated
