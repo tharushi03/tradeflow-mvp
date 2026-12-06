@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Backlog
+    url: https://github.com/tharushi03/tradeflow-mvp/blob/main/backlog/backlog.csv
+    about: Check the backlog before opening a request, in case the task is already planned.
+  - name: Contributing guide
+    url: https://github.com/tharushi03/tradeflow-mvp/blob/main/CONTRIBUTING.md
+    about: Branch naming, commit format, quality gates and how to ask for help.
