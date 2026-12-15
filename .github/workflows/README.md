@@ -29,4 +29,13 @@ A failing step blocks the merge. That is the whole point of the pipeline.
 - Secrets live in GitHub Actions secrets, never in the workflow file.
 - The first workflow lands with #10.
 
-**Status: empty skeleton.** Workflows land with the issues listed above.
+## Running the checks locally
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .                 # lint
+pytest tests/unit --cov      # unit tests, fails under 70% coverage
+cd frontend && npm ci && npm run lint && npm run build
+```
+
+**Status:** `lint-and-test.yml` is live (#10). The other workflows land with their issues.

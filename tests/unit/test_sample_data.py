@@ -26,9 +26,16 @@ gen = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gen)
 
 ALL_REASONS = {
-    "duplicate_trade_id", "invalid_trade_date", "invalid_settlement_date",
-    "missing_instrument", "invalid_side", "non_positive_quantity", "non_positive_price",
-    "invalid_currency", "missing_counterparty", "missing_trader",
+    "duplicate_trade_id",
+    "invalid_trade_date",
+    "invalid_settlement_date",
+    "missing_instrument",
+    "invalid_side",
+    "non_positive_quantity",
+    "non_positive_price",
+    "invalid_currency",
+    "missing_counterparty",
+    "missing_trader",
 }
 
 
@@ -73,10 +80,13 @@ def out_dir(tmp_path_factory) -> Path:
     return d
 
 
-@pytest.mark.parametrize("name,count", [
-    ("trades_valid_20.csv", 20),
-    ("trades_valid_1k.csv", 1_000),
-])
+@pytest.mark.parametrize(
+    "name,count",
+    [
+        ("trades_valid_20.csv", 20),
+        ("trades_valid_1k.csv", 1_000),
+    ],
+)
 def test_valid_csv_counts_and_rules(out_dir, name, count):
     rows = read_csv(out_dir / name)
     assert len(rows) == count
@@ -92,7 +102,7 @@ def test_json_matches_csv(out_dir):
     csv_rows = read_csv(out_dir / "trades_valid_20.csv")
     json_rows = json.loads((out_dir / "trades_valid_20.json").read_text(encoding="utf-8"))
     assert len(json_rows) == 20
-    for c, j in zip(csv_rows, json_rows):
+    for c, j in zip(csv_rows, json_rows, strict=True):
         assert j["trade_id"] == c["trade_id"]
         assert j["quantity"] == int(c["quantity"])
         assert j["price"] == pytest.approx(float(c["price"]))

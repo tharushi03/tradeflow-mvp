@@ -13,9 +13,7 @@ class AuditLog(Base):
 
     __tablename__ = "audit_log"
     __table_args__ = (
-        CheckConstraint(
-            "action IN ('CREATE', 'AMEND', 'CANCEL', 'IMPORT')", name="action_valid"
-        ),
+        CheckConstraint("action IN ('CREATE', 'AMEND', 'CANCEL', 'IMPORT')", name="action_valid"),
         Index("ix_audit_log_trade_changed", "trade_id", "changed_at"),
     )
 
