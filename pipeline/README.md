@@ -45,4 +45,20 @@ Every rule must produce a machine-readable reject reason.
 | `counterparty` present | `missing_counterparty` |
 | `trader` present | `missing_trader` |
 
-**Status: empty skeleton.** Implementation lands with the issues listed above.
+## Reading files (#14)
+
+```python
+from pipeline.loaders import parse_trade_file, FileParseError
+
+parsed = parse_trade_file(uploaded_bytes, "trades.csv")   # or parse_trade_path(path)
+parsed.file_format   # "CSV" or "JSON"
+parsed.rows          # [RawRow(row_number=2, data={"trade_id": "T1", ...}), ...]
+```
+
+- A broken **file** (empty, wrong type, invalid JSON, missing columns, wrong number of
+  values on a line) raises `FileParseError` with a message safe to show the user.
+- Bad **values** in a row are passed through as strings for the validator (#17) to reject.
+- CSV `row_number` is the line in the file (header = 1); JSON is the position in the list.
+- JSON can be a list of trades or `{"trades": [...]}`. Numbers keep their exact digits.
+
+**Status:** loaders done (#14). Validation, storage and data quality land with the other issues.

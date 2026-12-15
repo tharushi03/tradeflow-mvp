@@ -15,16 +15,16 @@ select = ["E", "W", "F", "I", "B", "UP"]
 "backlog/*.py" = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["app"]
+known-first-party = ["app", "pipeline", "shared"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit"]
-pythonpath = ["backend"]
+pythonpath = [".", "backend"]
 addopts = "-ra"
 
 [tool.coverage.run]
 # Start with the code that has unit tests. Add "backend/app" once the API tests land (#24, #25).
-source = ["pipeline"]
+source = ["pipeline", "shared"]
 omit = ["*/tests/*"]
 
 [tool.coverage.report]
