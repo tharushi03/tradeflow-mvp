@@ -30,35 +30,49 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 SEED = 42
-AS_OF = date(2026, 12, 1)       # valid trade dates fall in the 120 days up to this date
+AS_OF = date(2026, 12, 1)  # valid trade dates fall in the 120 days up to this date
 HISTORY_DAYS = 120
 FUTURE_DATE = date(2099, 1, 15)  # always in the future, so the invalid row stays invalid
 
 FIELDS = [
-    "trade_id", "trade_date", "settlement_date", "instrument", "side", "quantity",
-    "price", "currency", "counterparty", "trader", "status",
+    "trade_id",
+    "trade_date",
+    "settlement_date",
+    "instrument",
+    "side",
+    "quantity",
+    "price",
+    "currency",
+    "counterparty",
+    "trader",
+    "status",
 ]
 
 # instrument -> (currency, low price, high price, price decimals)
 INSTRUMENTS: dict[str, tuple[str, float, float, int]] = {
-    "JKH.N0000":  ("LKR", 180.0, 210.0, 2),
+    "JKH.N0000": ("LKR", 180.0, 210.0, 2),
     "COMB.N0000": ("LKR", 95.0, 130.0, 2),
-    "HNB.N0000":  ("LKR", 190.0, 260.0, 2),
+    "HNB.N0000": ("LKR", 190.0, 260.0, 2),
     "SAMP.N0000": ("LKR", 70.0, 95.0, 2),
     "DIAL.N0000": ("LKR", 10.0, 16.0, 2),
-    "CTC.N0000":  ("LKR", 1100.0, 1400.0, 2),
+    "CTC.N0000": ("LKR", 1100.0, 1400.0, 2),
     "LOLC.N0000": ("LKR", 400.0, 520.0, 2),
     "HAYL.N0000": ("LKR", 75.0, 105.0, 2),
-    "AAPL":       ("USD", 180.0, 260.0, 2),
-    "MSFT":       ("USD", 380.0, 480.0, 2),
-    "NVDA":       ("USD", 110.0, 180.0, 2),
-    "VOD.L":      ("GBP", 0.65, 0.90, 4),
+    "AAPL": ("USD", 180.0, 260.0, 2),
+    "MSFT": ("USD", 380.0, 480.0, 2),
+    "NVDA": ("USD", 110.0, 180.0, 2),
+    "VOD.L": ("GBP", 0.65, 0.90, 4),
 }
 
 COUNTERPARTIES = [
-    "ABC Securities", "Lanka Capital Brokers", "Ceylon Equity Partners",
-    "Colombo Stock Traders", "Harbour Investments", "Kandy Asset Management",
-    "Global Markets Ltd", "Northbridge Securities",
+    "ABC Securities",
+    "Lanka Capital Brokers",
+    "Ceylon Equity Partners",
+    "Colombo Stock Traders",
+    "Harbour Investments",
+    "Kandy Asset Management",
+    "Global Markets Ltd",
+    "Northbridge Securities",
 ]
 
 TRADERS = ["Nimal", "Kamala", "Ruwan", "Ayesha", "Dilan", "Sanduni", "Tharindu", "Priya"]
@@ -131,8 +145,12 @@ def invalid_rows(seed: int = SEED) -> list[dict[str, str]]:
     rows += [
         # duplicate of the first valid row above (same trade_id, otherwise fine)
         {**good[0], "reason": "duplicate_trade_id"},
-        bad(1, "invalid_trade_date", trade_date=FUTURE_DATE.isoformat(),
-            settlement_date=add_business_days(FUTURE_DATE, 2).isoformat()),
+        bad(
+            1,
+            "invalid_trade_date",
+            trade_date=FUTURE_DATE.isoformat(),
+            settlement_date=add_business_days(FUTURE_DATE, 2).isoformat(),
+        ),
         bad(2, "invalid_settlement_date", trade_date="2026-11-20", settlement_date="2026-11-18"),
         bad(3, "missing_instrument", instrument=""),
         bad(4, "invalid_side", side="HOLD"),
@@ -162,9 +180,7 @@ def write_csv(path: Path, rows: list[dict[str, str]], fields: list[str]) -> None
 
 def write_json(path: Path, rows: list[dict[str, str]]) -> None:
     """JSON uses real numbers for quantity and price, like an external system would send."""
-    typed = [
-        {**r, "quantity": int(r["quantity"]), "price": float(r["price"])} for r in rows
-    ]
+    typed = [{**r, "quantity": int(r["quantity"]), "price": float(r["price"])} for r in rows]
     path.write_text(json.dumps(typed, indent=2) + "\n", encoding="utf-8")
 
 
@@ -192,10 +208,13 @@ def generate(out_dir: Path, skip_large: bool = False) -> list[Path]:
 def main() -> None:
     repo_root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out", type=Path, default=repo_root / "sample-data",
-                        help="output folder (default: sample-data/)")
-    parser.add_argument("--skip-large", action="store_true",
-                        help="do not write the 100k-row file")
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=repo_root / "sample-data",
+        help="output folder (default: sample-data/)",
+    )
+    parser.add_argument("--skip-large", action="store_true", help="do not write the 100k-row file")
     args = parser.parse_args()
 
     for path in generate(args.out, skip_large=args.skip_large):

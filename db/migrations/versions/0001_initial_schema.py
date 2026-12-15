@@ -5,7 +5,8 @@ Revises:
 Create Date: 2026-12-15
 
 """
-from typing import Sequence, Union
+
+from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
@@ -13,9 +14,9 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "0001"
-down_revision: Union[str, None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = None
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -30,11 +31,17 @@ def upgrade() -> None:
         sa.Column("total_rows", sa.Integer(), server_default="0", nullable=False),
         sa.Column("accepted_count", sa.Integer(), server_default="0", nullable=False),
         sa.Column("rejected_count", sa.Integer(), server_default="0", nullable=False),
-        sa.Column("started_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "started_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.Column("finished_at", sa.DateTime(timezone=True), nullable=True),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_import_runs")),
-        sa.CheckConstraint("file_format IN ('CSV', 'JSON')", name=op.f("ck_import_runs_file_format_valid")),
-        sa.CheckConstraint("status IN ('RUNNING', 'COMPLETED', 'FAILED')", name=op.f("ck_import_runs_status_valid")),
+        sa.CheckConstraint(
+            "file_format IN ('CSV', 'JSON')", name=op.f("ck_import_runs_file_format_valid")
+        ),
+        sa.CheckConstraint(
+            "status IN ('RUNNING', 'COMPLETED', 'FAILED')", name=op.f("ck_import_runs_status_valid")
+        ),
         sa.CheckConstraint(
             "total_rows >= 0 AND accepted_count >= 0 AND rejected_count >= 0",
             name=op.f("ck_import_runs_counts_non_negative"),
@@ -58,16 +65,24 @@ def upgrade() -> None:
         sa.Column("trader", sa.String(64), nullable=False),
         sa.Column("status", sa.String(10), server_default="NEW", nullable=False),
         sa.Column("import_run_id", sa.BigInteger(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_trades")),
         sa.UniqueConstraint("trade_id", name=op.f("uq_trades_trade_id")),
         sa.ForeignKeyConstraint(
-            ["import_run_id"], ["import_runs.id"],
-            name=op.f("fk_trades_import_run_id_import_runs"), ondelete="SET NULL",
+            ["import_run_id"],
+            ["import_runs.id"],
+            name=op.f("fk_trades_import_run_id_import_runs"),
+            ondelete="SET NULL",
         ),
         sa.CheckConstraint("side IN ('BUY', 'SELL')", name=op.f("ck_trades_side_valid")),
-        sa.CheckConstraint("status IN ('NEW', 'AMENDED', 'CANCELLED')", name=op.f("ck_trades_status_valid")),
+        sa.CheckConstraint(
+            "status IN ('NEW', 'AMENDED', 'CANCELLED')", name=op.f("ck_trades_status_valid")
+        ),
         sa.CheckConstraint("quantity > 0", name=op.f("ck_trades_quantity_positive")),
         sa.CheckConstraint("price > 0", name=op.f("ck_trades_price_positive")),
         sa.CheckConstraint("currency ~ '^[A-Z]{3}$'", name=op.f("ck_trades_currency_iso")),
@@ -91,11 +106,15 @@ def upgrade() -> None:
         sa.Column("raw_data", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
         sa.Column("reason_code", sa.String(64), nullable=False),
         sa.Column("reason_detail", sa.Text(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_rejected_rows")),
         sa.ForeignKeyConstraint(
-            ["import_run_id"], ["import_runs.id"],
-            name=op.f("fk_rejected_rows_import_run_id_import_runs"), ondelete="CASCADE",
+            ["import_run_id"],
+            ["import_runs.id"],
+            name=op.f("fk_rejected_rows_import_run_id_import_runs"),
+            ondelete="CASCADE",
         ),
     )
     op.create_index(op.f("ix_rejected_rows_import_run_id"), "rejected_rows", ["import_run_id"])
@@ -108,16 +127,21 @@ def upgrade() -> None:
         sa.Column("trade_id", sa.BigInteger(), nullable=False),
         sa.Column("action", sa.String(10), nullable=False),
         sa.Column("changed_by", sa.String(64), nullable=False),
-        sa.Column("changed_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "changed_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
         sa.Column("old_values", postgresql.JSONB(astext_type=sa.Text()), nullable=True),
         sa.Column("new_values", postgresql.JSONB(astext_type=sa.Text()), nullable=True),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_audit_log")),
         sa.ForeignKeyConstraint(
-            ["trade_id"], ["trades.id"],
-            name=op.f("fk_audit_log_trade_id_trades"), ondelete="RESTRICT",
+            ["trade_id"],
+            ["trades.id"],
+            name=op.f("fk_audit_log_trade_id_trades"),
+            ondelete="RESTRICT",
         ),
         sa.CheckConstraint(
-            "action IN ('CREATE', 'AMEND', 'CANCEL', 'IMPORT')", name=op.f("ck_audit_log_action_valid")
+            "action IN ('CREATE', 'AMEND', 'CANCEL', 'IMPORT')",
+            name=op.f("ck_audit_log_action_valid"),
         ),
     )
     op.create_index("ix_audit_log_trade_changed", "audit_log", ["trade_id", "changed_at"])
