@@ -8,14 +8,11 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL", "postgresql+psycopg://tradeflow:tradeflow@localhost:5432/tradeflow"
-)
+from app.db import engine
+
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
-
-engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 
 app = FastAPI(title="TradeFlow API", version="0.1.0")
 
