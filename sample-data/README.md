@@ -29,4 +29,19 @@ settlement dates a few days after the trade date.
 
 Each bad row needs a `reason` column so a test can assert the correct rule fired.
 
-**Status: empty skeleton.** The generator and files land with #9.
+## Regenerating
+
+```bash
+python pipeline/sample_data/generate.py               # all files
+python pipeline/sample_data/generate.py --skip-large  # skip the 100k file
+```
+
+The generator uses a fixed seed and a fixed as-of date (`2026-12-01`), so every run produces
+byte-identical files. Valid trade dates fall in the 120 days up to that date; settlement is
+T+2 business days. In `trades_invalid.csv`, an empty `reason` means the row must be accepted.
+
+`trades_valid_100k.csv` (~9 MB) is git-ignored — generate it locally before running k6.
+
+Tests: `pytest tests/unit/test_sample_data.py`
+
+**Status: done (#9).**

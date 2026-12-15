@@ -1,0 +1,20 @@
+trade_id,trade_date,settlement_date,instrument,side,quantity,price,currency,counterparty,trader,status,reason
+V000001,2026-10-26,2026-10-28,JKH.N0000,SELL,50,200.89,LKR,Kandy Asset Management,Kamala,NEW,
+V000002,2026-09-16,2026-09-18,HAYL.N0000,SELL,10,89.95,LKR,Kandy Asset Management,Tharindu,NEW,
+V000003,2026-11-09,2026-11-11,LOLC.N0000,BUY,25,406.93,LKR,Global Markets Ltd,Ruwan,NEW,
+V000001,2026-10-26,2026-10-28,JKH.N0000,SELL,50,200.89,LKR,Kandy Asset Management,Kamala,NEW,duplicate_trade_id
+X000001,2099-01-15,2099-01-19,HNB.N0000,BUY,50,191.11,LKR,Lanka Capital Brokers,Tharindu,NEW,invalid_trade_date
+X000002,2026-11-20,2026-11-18,HAYL.N0000,SELL,50,88.63,LKR,Lanka Capital Brokers,Tharindu,NEW,invalid_settlement_date
+X000003,2026-08-07,2026-08-11,,BUY,1000,462.76,LKR,Kandy Asset Management,Priya,NEW,missing_instrument
+X000004,2026-10-20,2026-10-22,HNB.N0000,HOLD,25,244.08,LKR,Harbour Investments,Kamala,NEW,invalid_side
+X000005,2026-09-10,2026-09-14,MSFT,SELL,-100,394.88,USD,Northbridge Securities,Ruwan,NEW,non_positive_quantity
+X000006,2026-09-03,2026-09-07,LOLC.N0000,SELL,10,0,LKR,Kandy Asset Management,Dilan,NEW,non_positive_price
+X000007,2026-11-19,2026-11-23,COMB.N0000,BUY,50,103.81,RUPEES,ABC Securities,Nimal,NEW,invalid_currency
+X000008,2026-11-02,2026-11-04,CTC.N0000,BUY,1000,1191.16,LKR,,Tharindu,NEW,missing_counterparty
+X000009,2026-08-12,2026-08-14,VOD.L,SELL,100,0.8877,GBP,Harbour Investments,,NEW,missing_trader
+X000010,2026-11-13,2026-11-17,LOLC.N0000,BUY,0,445.83,LKR,ABC Securities,Kamala,NEW,non_positive_quantity
+X000011,2026-11-27,2026-12-01,HAYL.N0000,SELL,500,-5.25,LKR,Global Markets Ltd,Ayesha,NEW,non_positive_price
+X000012,2026-08-18,2026-08-20,SAMP.N0000,SELL,500,93.05,lkr,Colombo Stock Traders,Priya,NEW,invalid_currency
+X000013,,2026-09-30,MSFT,SELL,200,433.94,USD,Global Markets Ltd,Dilan,NEW,invalid_trade_date
+V000004,2026-11-11,2026-11-13,COMB.N0000,BUY,1000,112.94,LKR,Global Markets Ltd,Dilan,NEW,
+V000005,2026-10-14,2026-10-16,MSFT,BUY,5000,386.35,USD,Ceylon Equity Partners,Nimal,NEW,
