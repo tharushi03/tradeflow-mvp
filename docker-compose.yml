@@ -26,14 +26,14 @@ services:
       retries: 10
 
   api:
-    build: ./backend
+    build:
+      # Repo root, so the image can include shared/ (validation rules) and db/ (migrations)
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: tradeflow-api
     restart: unless-stopped
     # Apply database migrations, then start the API.
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
-    volumes:
-      # Migrations live in db/ at the repo root; alembic.ini finds them at /app/../db/migrations.
-      - ./db:/db:ro
     environment:
       # Inside Docker the database host is the service name "db", not localhost.
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tradeflow}:${POSTGRES_PASSWORD:-tradeflow}@db:5432/${POSTGRES_DB:-tradeflow}
