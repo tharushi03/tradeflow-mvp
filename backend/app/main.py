@@ -1,6 +1,6 @@
-"""TradeFlow API — skeleton (TMS-07).
+"""TradeFlow API.
 
-Only /health exists for now. Trade and import endpoints land with #12 onwards.
+/health (TMS-07), POST /trades (TMS-12). More trade and import endpoints land with #13 onwards.
 """
 
 import os
@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
+from app.api.routes.trades import router as trades_router
 from app.db import engine
 
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
@@ -22,6 +23,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(trades_router)
 
 
 @app.get("/health")
