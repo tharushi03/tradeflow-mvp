@@ -1,6 +1,6 @@
 # Monitoring — Prometheus and Grafana
 
-Live dashboards for the running app: how busy it is, how fast it responds, how many errors,
+Live dashboards for  running app: howthe busy it is, how fast it responds, how many errors,
 and how imports are going.
 
 | Concern | Detail |
