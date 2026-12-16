@@ -238,7 +238,7 @@ commit it.
 > are the intended interface; until then, run the services individually.
 
 ```bash
-docker compose up --build
+docker compose up --build -d
 ```
 
 | Service | URL |
