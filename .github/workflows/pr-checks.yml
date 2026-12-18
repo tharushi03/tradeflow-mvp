@@ -20,17 +20,19 @@ jobs:
     name: PR Title Convention
     runs-on: ubuntu-latest
     steps:
-      - name: Title follows Conventional Commits
+      - name: Title starts with the issue tag
         env:
           # Passed as an env var, never pasted into the script: a title can contain anything.
           TITLE: ${{ github.event.pull_request.title }}
         run: |
-          pattern='^(feat|fix|test|docs|ci|chore|refactor|perf|build|style|revert)(\([a-z0-9._-]+\))?!?: .+'
+          # [TMS-06] Write acceptance criteria for all Must stories
+          # [Setup] Enable branch protection on main
+          pattern='^\[(TMS-[0-9]+|[A-Z][A-Za-z ]*[A-Za-z])\] [^ ].*$'
           if [[ "$TITLE" =~ $pattern ]]; then
             echo "OK: $TITLE"
           else
-            echo "::error::PR title \"$TITLE\" must look like 'feat: add trade list page' or 'fix(api): reject zero price'."
-            echo "Allowed types: feat, fix, test, docs, ci, chore, refactor, perf, build, style, revert."
+            echo "::error::PR title \"$TITLE\" must start with the issue tag, like '[TMS-06] Write acceptance criteria' or '[Setup] Enable branch protection'."
+            echo "Copy the title of the GitHub issue the PR closes."
             echo "Edit the title on GitHub; this check re-runs by itself."
             exit 1
           fi
