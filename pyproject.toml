@@ -18,7 +18,7 @@ select = ["E", "W", "F", "I", "B", "UP"]
 known-first-party = ["app", "pipeline", "shared"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/unit"]
+testpaths = ["tests/unit", "tests/api"]
 pythonpath = [".", "backend"]
 addopts = "-ra"
 

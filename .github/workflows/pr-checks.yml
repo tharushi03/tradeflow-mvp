@@ -1,0 +1,57 @@
+# Naming rules for pull requests. Runs on every PR to main.
+# Job names are referenced by the ruleset on main: do not rename them
+# without updating "Require status checks to pass".
+#
+# Tests and lint are NOT here: lint-and-test.yml already runs them
+# (required checks "backend" and "frontend").
+name: pr-checks
+
+on:
+  pull_request:
+    branches: [main]
+    # "edited" re-runs the title check when someone fixes the title
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    name: PR Title Convention
+    runs-on: ubuntu-latest
+    steps:
+      - name: Title starts with the issue tag
+        env:
+          # Passed as an env var, never pasted into the script: a title can contain anything.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          # [TMS-06] Write acceptance criteria for all Must stories
+          # [Setup] Enable branch protection on main
+          pattern='^\[(TMS-[0-9]+|[A-Z][A-Za-z ]*[A-Za-z])\] [^ ].*$'
+          if [[ "$TITLE" =~ $pattern ]]; then
+            echo "OK: $TITLE"
+          else
+            echo "::error::PR title \"$TITLE\" must start with the issue tag, like '[TMS-06] Write acceptance criteria' or '[Setup] Enable branch protection'."
+            echo "Copy the title of the GitHub issue the PR closes."
+            echo "Edit the title on GitHub; this check re-runs by itself."
+            exit 1
+          fi
+
+  branch-name:
+    name: Branch Name Convention
+    runs-on: ubuntu-latest
+    steps:
+      - name: Branch name follows the team format
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          # 1) CONTRIBUTING.md style:      feature/12-trade-import, fix/31-duplicate-id, ci/pr-checks
+          # 2) GitHub "Create a branch":   12-tms-12-api-create-trade-post-trades-with-validation
+          typed='^(feature|fix|test|docs|ci|chore|refactor)/([0-9]+-)?[a-z0-9][a-z0-9._-]*$'
+          issue='^[0-9]+-[a-z0-9][a-z0-9._-]*$'
+          if [[ "$BRANCH" =~ $typed || "$BRANCH" =~ $issue ]]; then
+            echo "OK: $BRANCH"
+          else
+            echo "::error::Branch \"$BRANCH\" must look like 'feature/12-trade-import' or '12-tms-12-short-name' (lowercase, no spaces)."
+            exit 1
+          fi
