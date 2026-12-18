@@ -44,3 +44,4 @@ TMS-42,Demo script + seeded demo data on staging,Tharushi,2026-12-12,To do,Must,
 TMS-43,Final demo and submission,All,2026-12-13,To do,Must,Sprint 2,Delivery,Demo given; repo and docs submitted
 TMS-44,Login with roles (trader / viewer),Deshani,,To do,Could,Backlog,Backend,Viewer cannot create or edit trades
 TMS-45,Scheduled import from a mock broker API,Tharushi,,To do,Could,Backlog,Data pipeline,Trades pulled on a schedule and validated
+TMS-46,Analytics for tradese,Tharushi,,To do,Could,Backlog,Data pipeline,Trades pulled on a schedule and validated
