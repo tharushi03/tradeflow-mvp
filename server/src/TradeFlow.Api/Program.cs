@@ -1,15 +1,23 @@
-// TradeFlow API (ASP.NET Core). Skeleton: only /health for now.
-// Trade endpoints are ported from backend/ (FastAPI) in the commits that follow.
+// TradeFlow API (ASP.NET Core). Replaces backend/ (FastAPI).
+// /health (TMS-07), POST /trades (TMS-12). More endpoints are ported in the commits that follow.
 
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using TradeFlow.Api.Endpoints;
 using TradeFlow.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// PostgreSQL. Override with the ConnectionStrings__TradeFlow environment variable (Docker, CI).
-var connectionString = builder.Configuration.GetConnectionString("TradeFlow")
-    ?? TradeFlowDatabase.DefaultConnectionString;
-builder.Services.AddDbContext<TradeFlowDbContext>(options => options.UseNpgsql(connectionString));
+// PostgreSQL. Override with the ConnectionStrings__TradeFlow environment variable (Docker, CI, tests).
+// Read when the context is created, so test hosts can change it.
+builder.Services.AddDbContext<TradeFlowDbContext>((services, options) =>
+    options.UseNpgsql(
+        services.GetRequiredService<IConfiguration>().GetConnectionString("TradeFlow")
+        ?? TradeFlowDatabase.DefaultConnectionString));
+
+// snake_case JSON (trade_id, created_at), the same as the Python API and the website expect.
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower);
 
 var corsOrigins = (builder.Configuration["CORS_ORIGINS"] ?? "http://localhost:3000")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -22,8 +30,8 @@ var app = builder.Build();
 
 app.UseCors();
 
-// Liveness probe. The database check is added with the EF Core commit.
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+app.MapHealthEndpoints();
+app.MapTradeEndpoints();
 
 app.Run();
 

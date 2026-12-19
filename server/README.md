@@ -37,6 +37,6 @@ dotnet ef migrations add <Name> --project src/TradeFlow.Data --startup-project s
 dotnet ef database update --project src/TradeFlow.Data --startup-project src/TradeFlow.Api
 ```
 
-**Status:** `/health`; shared validation rules and reject reasons
-(`TradeFlow.Core/Validation`); CSV/JSON file reader and import row validation
+**Status:** `GET /health` (checks PostgreSQL) and `POST /trades`; shared validation rules and
+reject reasons (`TradeFlow.Core/Validation`); CSV/JSON file reader and import row validation
 (`TradeFlow.Core/Import`); database entities and initial migration (`TradeFlow.Data`).

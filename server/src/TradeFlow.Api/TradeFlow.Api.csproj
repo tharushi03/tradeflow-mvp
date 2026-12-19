@@ -21,6 +21,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="TradeFlow.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\TradeFlow.Core\TradeFlow.Core.csproj" />
     <ProjectReference Include="..\TradeFlow.Data\TradeFlow.Data.csproj" />
   </ItemGroup>

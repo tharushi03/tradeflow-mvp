@@ -1,24 +1,23 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace TradeFlow.Tests;
 
-/// <summary>Smoke test: the API starts and answers /health.</summary>
-public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+/// <summary>/health reports whether the API can reach PostgreSQL.</summary>
+public sealed class HealthEndpointTests(NoDatabaseApiFactory factory) : IClassFixture<NoDatabaseApiFactory>
 {
     [Fact]
-    public async Task HealthReturns200AndOk()
+    public async Task HealthReturns503WhenTheDatabaseIsUnreachable()
     {
         using var client = factory.CreateClient();
 
         var response = await client.GetAsync(new Uri("/health", UriKind.Relative));
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<HealthBody>();
-        Assert.Equal("ok", body?.Status);
+        Assert.Equal("error", body?.Status);
+        Assert.Equal("unreachable", body?.Db);
     }
 
-    private sealed record HealthBody(string Status);
+    private sealed record HealthBody(string Status, string Db);
 }
