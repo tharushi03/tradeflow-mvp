@@ -27,6 +27,18 @@ dotnet test
 dotnet run --project src/TradeFlow.Api     # http://localhost:8000/health
 ```
 
+## Tests
+
+```bash
+dotnet test                       # everything
+docker compose up -d db           # first, for the API tests in tests/TradeFlow.Tests/Postgres
+```
+
+The API tests use a separate database, `tradeflow_test`, which is dropped and rebuilt from the
+migrations on every run. Without PostgreSQL they are skipped (with the reason shown);
+set `REQUIRE_TEST_DB=1` to make them fail instead, as CI does. Use another server with
+`TEST_DATABASE_CONNECTION`.
+
 ## Database migrations
 
 ```bash

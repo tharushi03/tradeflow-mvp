@@ -159,7 +159,10 @@ public class TradeFlowDbContext(DbContextOptions<TradeFlowDbContext> options) : 
     /// <summary>Edits to a trade move its updated_at to now (the database only sets it on insert).</summary>
     private void StampUpdatedAt()
     {
-        var now = DateTimeOffset.UtcNow;
+        // Whole microseconds, the precision PostgreSQL keeps, so the value we return and the
+        // value read back later are identical.
+        var utcNow = DateTimeOffset.UtcNow;
+        var now = new DateTimeOffset(utcNow.Ticks - (utcNow.Ticks % 10), TimeSpan.Zero);
         foreach (var entry in ChangeTracker.Entries<Trade>())
         {
             if (entry.State == EntityState.Modified)
