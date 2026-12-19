@@ -1,7 +1,8 @@
 # Server — C# / .NET 10
 
-The TradeFlow backend in C#. It replaces the Python code in `backend/`, `shared/` and
-`pipeline/`, which is ported here one commit at a time and removed at the end.
+The TradeFlow backend in C#. In December 2026 it replaced the Python backend (FastAPI,
+`shared/` and `pipeline/`) with the same API, error format and reject reason keys, so the
+frontend did not change. Why: [ADR-004](../docs/adr/004-backend-in-csharp.md).
 
 ```
 server/
@@ -53,3 +54,23 @@ dotnet ef database update --project src/TradeFlow.Data --startup-project src/Tra
 `POST /trades/{id}/cancel`; shared validation rules and reject reasons (`TradeFlow.Core/Validation`);
 CSV/JSON file reader and import row validation (`TradeFlow.Core/Import`); database entities and
 initial migration (`TradeFlow.Data`).
+
+## Validation rules
+
+The rules live in `TradeFlow.Core/Validation/TradeRules.cs` and are used by both the API
+and the file import (ADR-002). Every failure is a stable reason key (ADR-003), stored in
+`rejected_rows.reason_code`, returned by the API and asserted by the tests.
+
+| Rule | Reject reason |
+| --- | --- |
+| `trade_id` present | `missing_trade_id` |
+| `trade_id` unique | `duplicate_trade_id` |
+| `trade_date` a valid date, not in the future | `invalid_trade_date` |
+| `settlement_date` a valid date on or after `trade_date` | `invalid_settlement_date` |
+| `instrument` present | `missing_instrument` |
+| `side` is `BUY` or `SELL` | `invalid_side` |
+| `quantity` > 0 | `non_positive_quantity` |
+| `price` > 0 | `non_positive_price` |
+| `currency` is a 3-letter code | `invalid_currency` |
+| `counterparty` present | `missing_counterparty` |
+| `trader` present | `missing_trader` |

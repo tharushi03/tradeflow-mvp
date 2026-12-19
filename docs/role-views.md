@@ -29,15 +29,15 @@ views below are the same five boxes seen from different angles.
 flowchart LR
     USER["User<br/>browser"]
     UI["Frontend<br/>Next.js + TypeScript<br/><b>Deshani</b>"]
-    API["Backend API<br/>FastAPI<br/><b>Deshani</b>"]
+    API["Backend API<br/>ASP.NET Core<br/><b>Deshani</b>"]
     PIPE["Import pipeline<br/>load → normalise → validate → split<br/><b>Tharushi</b>"]
     DB[("PostgreSQL<br/>trades · import_runs<br/>rejected_rows · audit_log<br/><b>Tharushi</b>")]
 
     USER -->|"REST + JSON"| UI
     UI -->|"REST + JSON"| API
     API -->|"in-process call"| PIPE
-    PIPE -->|"SQLAlchemy"| DB
-    API -->|"SQLAlchemy"| DB
+    PIPE -->|"EF Core"| DB
+    API -->|"EF Core"| DB
 
     classDef ui fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
     classDef data fill:#dcfce7,stroke:#15803d,color:#14532d
@@ -97,7 +97,7 @@ flowchart TB
 | # | Stage | Technique | Catches |
 | --- | --- | --- | --- |
 | 1 | Loader | **Golden file** — known-answer tests on `trades_valid_20.csv` and `trades_invalid.csv` | Wrong column order, wrong delimiter, dropped trailing row |
-| 2 | Normaliser | **Table-driven** column-mapping tests + **property-based** (Hypothesis) over type coercion | `"500"` silently becoming `500.0`, `""` becoming `None` |
+| 2 | Normaliser | **Table-driven** column-mapping tests + **property-based** (FsCheck) over type coercion | `"500"` silently becoming `500.0`, `""` becoming `None` |
 | 3 | Validator | **Boundary value analysis** on dates and numbers, **equivalence partitioning** on enums, **property-based** over generated rows | `settlement_date == trade_date` treated as invalid; `price = 0` slipping through |
 | 4 | Splitter | **Reconciliation invariant** — `accepted + rejected == rows read`, always; **metamorphic** — permuting the file's row order must not change the counts | A row silently dropped between read and split |
 | 5 | Data quality | **Great Expectations** suite on the `trades` table — nulls, uniqueness, ranges, freshness | Two trades sharing an ID; a column that drifts after the code is written |
@@ -105,7 +105,7 @@ flowchart TB
 | Whole | Performance | **k6** — 100,000-row import; **soak** — repeated imports do not leak | The import is correct but takes 40 minutes |
 
 **What I hand to SE, and when.** The rules, the reasons and the schemas are the contract. I
-publish them in `shared/` before the API is written against them — see
+publish them in `TradeFlow.Core` before the API is written against them — see
 [the seam contract](#5-the-seam-contract--the-one-thing-we-all-share).
 
 ---
@@ -126,11 +126,11 @@ flowchart TB
         IMP["Import page<br/><b>upload · counts · reasons</b>"]
     end
 
-    subgraph BE["backend/app/ — FastAPI"]
+    subgraph BE["server/src/TradeFlow.Api — ASP.NET Core"]
         RT["Routes<br/><b>/trades · /imports</b>"]
         SVC["Services<br/><b>business rules, audit</b>"]
-        SCH["Schemas<br/><b>Pydantic</b>"]
-        REPO["Repositories<br/><b>SQLAlchemy</b>"]
+        SCH["Schemas<br/><b>C# records</b>"]
+        REPO["Repositories<br/><b>EF Core</b>"]
     end
 
     PIPE["pipeline/<br/><b>called in-process</b>"]
@@ -182,7 +182,7 @@ alongside it, since both are reached through the same API.
 flowchart TB
     subgraph L["Test levels — cheapest at the bottom, most convincing at the top"]
         L5["L5 · E2E<br/><b>Playwright</b><br/>critical journeys only"]
-        L4["L4 · API<br/><b>httpx + OpenAPI validation</b>"]
+        L4["L4 · API<br/><b>xUnit + WebApplicationFactory</b>"]
         L3["L3 · Integration<br/><b>Testcontainers — real Postgres</b>"]
         L2["L2 · Component<br/><b>loader · normaliser · splitter</b>"]
         L1["L1 · Unit<br/><b>domain rules · validators</b>"]
@@ -279,7 +279,7 @@ gantt
     title TradeFlow delivery sequence
     section Sprint 1
     Shared contracts, rules, reasons        :done,    c1, 2026-11-30, 3d
-    DB schema and Alembic migration          :active,  c2, 2026-12-01, 2d
+    DB schema and EF Core migration          :active,  c2, 2026-12-01, 2d
     Sample data generator                   :active,  c3, 2026-12-01, 3d
     Trade API create and list               :         c4, 2026-12-03, 3d
     Import pipeline with validation         :         c5, 2026-12-03, 3d
@@ -309,7 +309,7 @@ gantt
 
 | Risk | Impact | Trigger to watch | Mitigation |
 | --- | --- | --- | --- |
-| Shared contracts land late | SE blocked, Sprint 2 slips | Contracts not published by 2 Dec | G1 gate; publish rules in `shared/` before any route |
+| Shared contracts land late | SE blocked, Sprint 2 slips | Contracts not published by 2 Dec | G1 gate; publish rules in `TradeFlow.Core` before any route |
 | Frontend and backend rules drift | Form accepts what the API rejects | A rule exists in one place only | One shared rule source; contract tests in CI |
 | Test suites written after the code | Bugs found late, no time to fix | QA starts on 4 Dec | Zeenath drafts cases from acceptance criteria in Sprint 1, in parallel |
 | Demo scope grows | Nothing finishes | New scope accepted after 6 Dec | Scope frozen at the 6 Dec review |
@@ -328,8 +328,8 @@ place, owned by Data, consumed by everyone:
 
 ```mermaid
 flowchart TB
-    subgraph SHARED["shared/ — one source of truth"]
-        MODELS["Trade models<br/><b>Pydantic schemas</b>"]
+    subgraph SHARED["TradeFlow.Core — one source of truth"]
+        MODELS["Trade models<br/><b>C# records</b>"]
         RULES["Validation rules<br/><b>the ten field rules</b>"]
         REASONS["Reject reasons<br/><b>enum, stable keys</b>"]
     end
@@ -355,13 +355,13 @@ flowchart TB
 
 **The three rules that keep it true**
 
-1. **One definition.** A validation rule is written once, in `shared/`. The API calls it, the
+1. **One definition.** A validation rule is written once, in `TradeFlow.Core`. The API calls it, the
    pipeline calls it, the frontend mirrors it, the tests assert against it. Nobody writes a
    second copy.
 2. **Stable reject reasons.** A rejection is a machine-readable key (`non_positive_quantity`),
    never free text. The import page renders the key; the tests assert on it. A reason that
    changes wording does not break anything.
-3. **Published before consumed.** The contract exists in `shared/` before the API route is
+3. **Published before consumed.** The contract exists in `TradeFlow.Core` before the API route is
    written against it. This is gate **G1**.
 
 **Why this matters more than it looks.** Every one of the four views above depends on this
@@ -390,16 +390,16 @@ sequenceDiagram
     C->>S: Endpoints and screens needed
     C->>Q: Criteria to test against
 
-    D->>D: Publish shared/ contracts
+    D->>D: Publish TradeFlow.Core contracts
     D-->>S: Schemas + rules + reasons<br/><b>G1 — SE unblocked</b>
     D-->>Q: Rules + sample files to test
 
-    S->>S: Build routes against shared/
+    S->>S: Build routes against TradeFlow.Core
     S-->>Q: Published OpenAPI schema
     Q->>Q: Write L1 and L2 while SE builds L4
     Q-->>D: Failing validation case found
 
-    D->>S: Fix lands in shared/, API inherits it
+    D->>S: Fix lands in TradeFlow.Core, API inherits it
     D-->>Q: Rule suite green
     S-->>P: Deployable build
     Q->>P: All gates green
@@ -423,7 +423,7 @@ test plan is a Sprint 1 deliverable and not a Sprint 2 one.
 
 **Open questions for the team meeting**
 
-1. Who owns `shared/`? Proposed: Tharushi writes it, Deshani reviews it, changes need two
+1. Who owns `TradeFlow.Core`? Proposed: Tharushi writes it, Deshani reviews it, changes need two
    approvals.
 2. Do we freeze the reject-reason keys after 2 Dec? Proposed: yes — a key change is then a
    breaking change requiring a migration.

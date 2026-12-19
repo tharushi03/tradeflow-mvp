@@ -26,8 +26,8 @@ monitoring/
 
 | Metric | Type | Where it comes from |
 | --- | --- | --- |
-| `http_requests_total` | counter | FastAPI middleware |
-| `http_request_duration_seconds` | histogram | FastAPI middleware |
+| `http_requests_total` | counter | ASP.NET Core middleware |
+| `http_request_duration_seconds` | histogram | ASP.NET Core middleware |
 | `trades_created_total` | counter | Trade service |
 | `import_runs_total` | counter | Pipeline |
 | `import_rows_accepted_total` | counter | Pipeline |

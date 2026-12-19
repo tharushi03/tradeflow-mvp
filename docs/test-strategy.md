@@ -20,7 +20,7 @@ minutes to fix. The same bug found during the demo costs the team a slot in the 
 ```mermaid
 flowchart TB
     L5["L5 · E2E<br/><b>Playwright</b><br/>~4 critical journeys<br/>minutes"]
-    L4["L4 · API<br/><b>httpx + OpenAPI validation</b><br/>every endpoint, happy + error<br/>seconds"]
+    L4["L4 · API<br/><b>xUnit + WebApplicationFactory</b><br/>every endpoint, happy + error<br/>seconds"]
     L3["L3 · Integration<br/><b>Testcontainers — real Postgres</b><br/>transactions, idempotency<br/>seconds"]
     L2["L2 · Component<br/><b>loader · normaliser · splitter</b><br/>golden files, invariants<br/>milliseconds"]
     L1["L1 · Unit<br/><b>rules · services · state machine</b><br/>milliseconds"]
@@ -34,7 +34,7 @@ flowchart TB
 **Three rules we do not bend**
 
 1. **A rule lives in one place, and it is tested in one place.** If a rule is in
-   `shared/`, the unit test for it is L1 and it runs on every PR. No exceptions for "it is
+   `TradeFlow.Core`, the unit test for it is L1 and it runs on every PR. No exceptions for "it is
    only used by the pipeline".
 2. **Every endpoint needs a happy-path test and an error-case test.** An endpoint with
    only a happy path is not tested, it is demonstrated.
@@ -54,7 +54,7 @@ coverage ≥ 70%.
 | What | Technique | Example that earns its place |
 | --- | --- | --- |
 | One validation rule | **Equivalence partitioning** + **boundary value analysis** | `quantity`: reject `-1`, `0`; accept `1`, `0.01`. Reject `1_000_000` only if a max exists — do not invent a limit |
-| All validation rules together | **Table-driven** (`pytest.mark.parametrize`) over the ten rules | One test case per rule, each asserting its own reason key |
+| All validation rules together | **Table-driven** (xUnit `[Theory]`) over the ten rules | One test case per rule, each asserting its own reason key |
 | Trade state machine | **State transition testing** | `NEW → AMENDED` legal; `CANCELLED → AMENDED` refused; `NEW → CANCELLED` legal |
 | Date rules | **Boundary value analysis** around "today" | `trade_date == today` accepted; `trade_date == tomorrow` rejected; `settlement_date == trade_date` accepted |
 | Reject reasons | **Closure test** over the enum | Every `RejectReason` member is produced by at least one rule |
@@ -71,7 +71,7 @@ beyond a fixture file. If a unit test needs Postgres, it is an L3 test.
 | --- | --- | --- |
 | CSV loader | **Golden file** — known-answer against `trades_valid_20.csv` | Wrong column order, wrong delimiter, a dropped trailing row |
 | JSON loader | **Golden file** — the same data in JSON must give the same result | The two formats behaving differently |
-| Normaliser | **Property-based** (Hypothesis) over type coercion | `"500"` becoming `500.0`; `""` becoming `None`; a missing column becoming a silent `NaN` |
+| Normaliser | **Property-based** (FsCheck) over type coercion | `"500"` becoming `500.0`; `""` becoming `None`; a missing column becoming a silent `NaN` |
 | Splitter | **Reconciliation invariant** — `accepted + rejected == rows read`, always | A row dropped between read and split |
 | Splitter | **Metamorphic** — permuting the file's row order must not change the counts or the per-row verdicts | Order-dependent logic hiding in the splitter |
 | Splitter | **Metamorphic** — the same file imported twice gives the same accepted set | The splitter depending on what is already in the database |
@@ -86,7 +86,7 @@ Testcontainers — a real Postgres in a container, not a mock and not SQLite.
 | Scenario | Technique | What it catches |
 | --- | --- | --- |
 | Repository read and write | **Integration** against real Postgres | SQL that works on SQLite and fails on Postgres — `NUMERIC` precision, `JSONB`, timezone handling |
-| Alembic migration | **Migration test** on an empty database | A migration that only works against a populated one |
+| EF Core migration | **Migration test** on an empty database | A migration that only works against a populated one |
 | Import transaction | **Integration** — a failing write must leave no partial rows | A half-written import surviving a rollback |
 | Idempotency | **Repeat test** — the same file twice must not double-insert | A duplicate `trade_id` slipping into the database |
 | Rejected row persistence | **Integration** — the reason key is stored, not a message | Free-text reasons sneaking back in |
@@ -99,7 +99,7 @@ Testcontainers — a real Postgres in a container, not a mock and not SQLite.
 
 ### L4 — API tests
 
-**Owner:** Zeenath. **Runs:** every PR. **Tool:** pytest + httpx, against the app with the
+**Owner:** Zeenath. **Runs:** every PR. **Tool:** xUnit + WebApplicationFactory, against the app with the
 container database.
 
 Every endpoint gets both cases. The error cases are the ones that earn their keep.
@@ -195,7 +195,7 @@ Mutation testing changes the code on purpose — flip `>` to `>=`, delete a reje
 checks whether a test fails. If no test fails, the mutation survives, and the code was not
 really covered.
 
-We run it on `shared/rules.py` and the service layer, not on everything. A surviving
+We run it on `TradeRules.cs` and the service layer, not on everything. A surviving
 mutation in the validator is the most expensive kind of bug we can ship, because it means
 invalid trades get stored and nobody notices until the data quality suite catches it
 months later.
@@ -236,7 +236,7 @@ away.
 ### Per story
 
 **Entry** — the acceptance criteria exist and are agreed with Chamal; for anything touching
-`shared/`, the contract is published.
+`TradeFlow.Core`, the contract is published.
 
 **Exit** — the code is merged behind green CI; every acceptance criterion for that story
 has a passing test; the new behaviour has a test that fails without the change; the

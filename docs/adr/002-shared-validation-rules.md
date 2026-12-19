@@ -4,6 +4,10 @@
 - **Date:** 2026-12-06
 - **Deciders:** Tharushi, Deshani, Zeenath
 
+> **Update 2026-12-20:** the backend is now C#
+> ([ADR-004](004-backend-in-csharp.md)). This decision still holds; the names and paths
+> below were updated to the C# code.
+
 ## Context
 
 The same ten field rules have to be enforced in three places:
@@ -22,27 +26,27 @@ at the same time, under deadline, and the copy is quicker than the conversation.
 
 ## Decision
 
-**The rules, the schemas and the reject reasons live in one package, `shared/`, owned by
-Data (Tharushi).**
+**The rules, the schemas and the reject reasons live in one place, owned by Data
+(Tharushi).** Originally the Python package `shared/`; now the C# project `TradeFlow.Core`:
 
 ```
-shared/
-├── models.py     # Pydantic schemas for a trade
-├── rules.py      # the validation rules, each returning a reason key
-└── reasons.py    # the reject-reason enum
+server/src/TradeFlow.Core/Validation/
+├── RawTrade.cs       # a trade as received, every field a string
+├── TradeRules.cs     # the validation rules, each returning a reason
+└── RejectReason.cs   # the reject-reason enum and its stable keys
 ```
 
 Three rules keep it true:
 
-1. **One definition.** A rule is written once. The API imports it, the pipeline imports
+1. **One definition.** A rule is written once. The API calls it, the pipeline calls
    it, the frontend mirrors it, the tests assert against it. There is no second copy to
    drift.
-2. **Published before consumed.** The contract exists in `shared/` before the API route is
+2. **Published before consumed.** The contract exists in `TradeFlow.Core` before the API route is
    written against it. This is gate G1 in the [role views](../role-views.md#4-pm-jude).
-3. **Two approvals.** A change to `shared/` needs Tharushi and Deshani to agree. It changes
+3. **Two approvals.** A change to `TradeFlow.Core` needs Tharushi and Deshani to agree. It changes
    the behaviour of three components at once.
 
-**What the frontend does.** The frontend cannot import Python. It mirrors the rules in
+**What the frontend does.** The frontend cannot use C# code. It mirrors the rules in
 TypeScript, and a contract test asserts that the two agree. The API stays the authority:
 the frontend check is a courtesy to the user, never the guarantee.
 
@@ -58,8 +62,8 @@ the frontend check is a courtesy to the user, never the guarantee.
 
 **Harder**
 
-- The API and the pipeline now depend on `shared/`, so `shared/` has to be importable from
-  both. It must not import from either. It is a leaf package.
+- The API and the pipeline now depend on `TradeFlow.Core`, so it has to be usable from both.
+  It must not reference either. It is a leaf project (no web, no database code).
 - A rule change is now a cross-cutting change. It touches the API, possibly the frontend
   and the tests, and it needs two approvals. Slower to make, but the slow part is the
   dangerous part.
@@ -84,7 +88,7 @@ test suite: if a rule cannot be asserted on unambiguously, it is not ready.
 
 ## Revisit when
 
-- A rule set needs to be reused by a client that is not Python and not JavaScript.
+- A rule set needs to be reused by a client that is not C# and not JavaScript.
 - The rules need versioning for backwards-compatible imports.
 
 ## Related

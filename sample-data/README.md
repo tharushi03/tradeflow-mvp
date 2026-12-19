@@ -22,7 +22,7 @@ settlement dates a few days after the trade date.
 ## Known-bad rows
 
 `trades_invalid.csv` must contain, at least, one row that breaks each rule in
-[`../pipeline/README.md`](../pipeline/README.md): duplicate `trade_id`, a future
+[`../server/README.md`](../server/README.md#validation-rules): duplicate `trade_id`, a future
 `trade_date`, a `settlement_date` before `trade_date`, a missing `instrument`, an invalid
 `side`, a negative `quantity`, a zero `price`, a bad `currency` code, a missing
 `counterparty` and a missing `trader`.
@@ -42,6 +42,6 @@ T+2 business days. In `trades_invalid.csv`, an empty `reason` means the row must
 
 `trades_valid_100k.csv` (~9 MB) is git-ignored — generate it locally before running k6.
 
-Tests: `pytest tests/unit/test_sample_data.py`
+Tests: the C# tests in `server/tests/TradeFlow.Tests` read these files (`dotnet test` from `server/`).
 
 **Status: done (#9).**
