@@ -28,6 +28,14 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// In Docker the API brings the database schema up to date when it starts
+// (Database__MigrateOnStartup=true in docker-compose.yml). Locally, use "dotnet ef database update".
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<TradeFlowDbContext>().Database.Migrate();
+}
+
 app.UseCors();
 
 app.MapHealthEndpoints();
