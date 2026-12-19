@@ -3,6 +3,7 @@
 // Skeleton home page (TMS-07). Calls the API's /health so we can see the UI → API → DB chain works.
 // Real screens (/trades, /imports) land with #18, #23, #28, #29.
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -23,7 +24,9 @@ export default function Home() {
   return (
     <main>
       <h1>TradeFlow</h1>
-      <p>Skeleton is running. Trade screens are coming soon.</p>
+      <p>
+        <Link href="/trades">Go to trades →</Link>
+      </p>
       <h2>API health</h2>
       {error && <p style={{ color: "crimson" }}>Cannot reach API at {API_URL}: {error}</p>}
       {!error && !health && <p>Checking…</p>}

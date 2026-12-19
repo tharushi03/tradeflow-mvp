@@ -1,0 +1,238 @@
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  color: #14213d;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #1f7a63;
+}
+
+.title {
+  margin: 0.25rem 0 0;
+  font-size: 2rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.primary,
+.secondary {
+  padding: 0.55rem 1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 2px solid #14213d;
+}
+
+.primary {
+  background: #14213d;
+  color: #f7f6f2;
+}
+
+.secondary {
+  color: #14213d;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: flex-end;
+  padding: 1rem;
+  border: 1px solid #e2ded3;
+  border-radius: 12px;
+  background: #fdfcf9;
+  margin-bottom: 1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #4a5568;
+}
+
+.field input,
+.field select,
+.inline select {
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: #14213d;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #c9c4b6;
+  border-radius: 8px;
+  background: #fff;
+  min-width: 9rem;
+}
+
+.field input[type="search"] {
+  min-width: 16rem;
+}
+
+.clear {
+  font: inherit;
+  padding: 0.45rem 0.8rem;
+  border: none;
+  background: none;
+  color: #1f7a63;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid #e2ded3;
+  border-radius: 12px;
+  background: #fdfcf9;
+}
+
+.tableWrap[aria-busy="true"] .table {
+  opacity: 0.55;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.table th {
+  text-align: left;
+  padding: 0.7rem 1rem;
+  background: #f3f1eb;
+  color: #4a5568;
+  font-weight: 600;
+  border-bottom: 1px solid #e2ded3;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid #ece9e0;
+  white-space: nowrap;
+}
+
+.table a {
+  color: #14213d;
+  font-weight: 600;
+}
+
+.num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.buy {
+  color: #1f7a63;
+  font-weight: 600;
+}
+
+.sell {
+  color: #b4532a;
+  font-weight: 600;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.new {
+  background: #e4f1ec;
+  color: #1f7a63;
+}
+
+.amended {
+  background: #f6eed5;
+  color: #7a5c12;
+}
+
+.cancelled {
+  background: #f6e2da;
+  color: #9a3f1c;
+}
+
+.message {
+  padding: 2rem;
+  text-align: center;
+  border: 1px dashed #c9c4b6;
+  border-radius: 12px;
+  color: #4a5568;
+}
+
+.message p {
+  margin: 0.25rem 0;
+}
+
+.loading {
+  padding: 1rem;
+  color: #4a5568;
+}
+
+.pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1rem 0.25rem;
+  color: #4a5568;
+}
+
+.pager p {
+  margin: 0;
+}
+
+.pagerControls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pagerControls button {
+  font: inherit;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #c9c4b6;
+  border-radius: 8px;
+  background: #fff;
+  color: #14213d;
+  cursor: pointer;
+}
+
+.pagerControls button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.inline select {
+  min-width: 0;
+}
