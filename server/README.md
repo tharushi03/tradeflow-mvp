@@ -10,6 +10,7 @@ server/
 ├── Directory.Build.props       # shared settings: nullable on, warnings are errors
 ├── src/
 │   ├── TradeFlow.Core/         # rules, reject reasons, file reader, validation (no web, no DB)
+│   ├── TradeFlow.Data/         # EF Core + PostgreSQL: entities, DbContext, migrations
 │   └── TradeFlow.Api/          # ASP.NET Core Web API (replaces FastAPI)
 └── tests/
     └── TradeFlow.Tests/        # xUnit (replaces pytest)
@@ -26,6 +27,16 @@ dotnet test
 dotnet run --project src/TradeFlow.Api     # http://localhost:8000/health
 ```
 
-**Status:** `/health`; the shared validation rules and reject reasons
-(`TradeFlow.Core/Validation`, from `shared/`); the CSV/JSON file reader and import row
-validation (`TradeFlow.Core/Import`, from `pipeline/loaders/` and `pipeline/validators/`).
+## Database migrations
+
+```bash
+dotnet tool install --global dotnet-ef        # once
+# after changing an entity: add a migration (never edit one that has been applied)
+dotnet ef migrations add <Name> --project src/TradeFlow.Data --startup-project src/TradeFlow.Api
+# apply to the local database (docker compose up -d db)
+dotnet ef database update --project src/TradeFlow.Data --startup-project src/TradeFlow.Api
+```
+
+**Status:** `/health`; shared validation rules and reject reasons
+(`TradeFlow.Core/Validation`); CSV/JSON file reader and import row validation
+(`TradeFlow.Core/Import`); database entities and initial migration (`TradeFlow.Data`).

@@ -1,0 +1,27 @@
+namespace TradeFlow.Data.Entities;
+
+/// <summary>One uploaded file: who, when, and how many rows were accepted or rejected.</summary>
+public class ImportRun
+{
+    public long Id { get; set; }
+
+    public string FileName { get; set; } = string.Empty;
+
+    /// <summary>CSV or JSON.</summary>
+    public string FileFormat { get; set; } = string.Empty;
+
+    public string ImportedBy { get; set; } = string.Empty;
+
+    /// <summary>RUNNING, COMPLETED or FAILED.</summary>
+    public string Status { get; set; } = "RUNNING";
+
+    public int TotalRows { get; set; }
+
+    public int AcceptedCount { get; set; }
+
+    public int RejectedCount { get; set; }
+
+    public DateTimeOffset StartedAt { get; set; }
+
+    public DateTimeOffset? FinishedAt { get; set; }
+}

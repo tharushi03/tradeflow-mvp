@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\TradeFlow.Core\TradeFlow.Core.csproj" />
     <ProjectReference Include="..\..\src\TradeFlow.Api\TradeFlow.Api.csproj" />
+    <ProjectReference Include="..\..\src\TradeFlow.Data\TradeFlow.Data.csproj" />
   </ItemGroup>
 
 </Project>
