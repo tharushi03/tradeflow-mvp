@@ -22,7 +22,7 @@ Choose one. This decides the response order, not the fix order.
 | Environment | local / CI / staging / production |
 | OS | |
 | Browser (UI only) | |
-| Python version | |
+| .NET SDK version | |
 | Node version | |
 
 ## Steps to reproduce

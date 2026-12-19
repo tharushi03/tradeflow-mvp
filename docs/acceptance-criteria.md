@@ -6,7 +6,7 @@ QA has checked each of its criteria. Each criterion has an ID (`AC-12.2`) so tes
 
 Shared definitions used below:
 
-- **The 10 rules** and their **reason keys** are the ones in `shared/` (ADR-002, ADR-003):
+- **The 10 rules** and their **reason keys** are the ones in `server/src/TradeFlow.Core/Validation` (ADR-002, ADR-003):
   `missing_trade_id`, `duplicate_trade_id`, `invalid_trade_date`, `invalid_settlement_date`,
   `missing_instrument`, `invalid_side`, `non_positive_quantity`, `non_positive_price`,
   `invalid_currency`, `missing_counterparty`, `missing_trader`.
@@ -65,8 +65,8 @@ Shared definitions used below:
 ## 3. Data
 
 **TMS-08 Database schema and migration**
-- AC-08.1 Given an empty database, when `alembic upgrade head` runs, then the tables `trades`, `import_runs`, `rejected_rows` and `audit_log` exist.
-- AC-08.2 Given the migrated database, when `alembic downgrade base` runs, then all four tables are removed without errors.
+- AC-08.1 Given an empty database, when `dotnet ef database update` runs, then the tables `trades`, `import_runs`, `rejected_rows` and `audit_log` exist.
+- AC-08.2 Given the migrated database, when `dotnet ef database update 0` runs, then all four tables are removed without errors.
 - AC-08.3 Given a trade with price 0, side `HOLD`, or a duplicate `trade_id`, when it is inserted directly into `trades`, then the database refuses it.
 
 **TMS-09 Sample data generator**

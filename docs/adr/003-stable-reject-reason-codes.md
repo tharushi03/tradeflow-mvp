@@ -4,6 +4,10 @@
 - **Date:** 2026-12-06
 - **Deciders:** Tharushi, Zeenath, Jude
 
+> **Update 2026-12-20:** the backend is now C#
+> ([ADR-004](004-backend-in-csharp.md)). This decision still holds; the names and paths
+> below were updated to the C# code.
+
 ## Context
 
 When the pipeline rejects a row, it has to say why. That reason ends up in three places:
@@ -35,22 +39,31 @@ The free-text version looks simpler. It causes three specific problems.
 **A rejection is a stable key from a fixed enum. The message is derived, never stored as
 the source of truth.**
 
-```python
-# shared/reasons.py
-class RejectReason(str, Enum):
-    DUPLICATE_TRADE_ID = "duplicate_trade_id"
-    INVALID_TRADE_DATE = "invalid_trade_date"
-    INVALID_SETTLEMENT_DATE = "invalid_settlement_date"
-    MISSING_INSTRUMENT = "missing_instrument"
-    INVALID_SIDE = "invalid_side"
-    NON_POSITIVE_QUANTITY = "non_positive_quantity"
-    NON_POSITIVE_PRICE = "non_positive_price"
-    INVALID_CURRENCY = "invalid_currency"
-    MISSING_COUNTERPARTY = "missing_counterparty"
-    MISSING_TRADER = "missing_trader"
+```csharp
+// server/src/TradeFlow.Core/Validation/RejectReason.cs
+public enum RejectReason { MissingTradeId, DuplicateTradeId, InvalidTradeDate, ... }
+
+public static string Key(this RejectReason reason) => reason switch
+{
+    RejectReason.MissingTradeId => "missing_trade_id",
+    RejectReason.DuplicateTradeId => "duplicate_trade_id",
+    RejectReason.InvalidTradeDate => "invalid_trade_date",
+    RejectReason.InvalidSettlementDate => "invalid_settlement_date",
+    RejectReason.MissingInstrument => "missing_instrument",
+    RejectReason.InvalidSide => "invalid_side",
+    RejectReason.NonPositiveQuantity => "non_positive_quantity",
+    RejectReason.NonPositivePrice => "non_positive_price",
+    RejectReason.InvalidCurrency => "invalid_currency",
+    RejectReason.MissingCounterparty => "missing_counterparty",
+    RejectReason.MissingTrader => "missing_trader",
+};
 ```
 
-The `rejected_rows` table stores `reason` as the key. The API returns the key. The
+The C# port kept every key exactly as it was, so stored data and the frontend did not
+change. `missing_trade_id` was added for a row with no trade ID at all (adding a key is
+allowed; renaming one is not).
+
+The `rejected_rows` table stores the key in `reason_code`. The API returns the key. The
 frontend holds a key-to-message map and renders the sentence. The tests assert on the key.
 
 **The keys are frozen after 2 December 2026.** A key change after that date is a breaking

@@ -29,7 +29,7 @@ Closes #
 - [ ] Lint passes
 - [ ] Documentation updated, including the README if setup changed
 - [ ] No secrets, credentials or `.env` files are committed
-- [ ] Database changes come with an Alembic migration
+- [ ] Database changes come with an EF Core migration (`dotnet ef migrations add`)
 
 ## Screenshots
 

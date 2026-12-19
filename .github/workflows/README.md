@@ -7,7 +7,7 @@ request cannot be merged and the change never reaches `main` or staging.
 
 | Workflow | Trigger | Runs | Gate | Issue |
 | --- | --- | --- | --- | --- |
-| `lint-and-test.yml` | every pull request | Ruff, ESLint, Pytest unit + API | No lint errors, all tests pass | #10 |
+| `lint-and-test.yml` | every pull request | `dotnet format`, build, xUnit unit + API tests with coverage; ESLint and build for the frontend | Format clean, no warnings, all tests pass, coverage ≥ 70% | #10 |
 | `data-quality.yml` | every pull request | Great Expectations suite | All expectations pass | #27, #32 |
 | `e2e.yml` | every pull request | Playwright | All specs pass | #32, #33 |
 | `performance.yml` | merge to `main` | k6 | p95 latency under the agreed threshold | #32, #34 |
@@ -32,9 +32,12 @@ A failing step blocks the merge. That is the whole point of the pipeline.
 ## Running the checks locally
 
 ```bash
-pip install -r requirements-dev.txt
-ruff check .                 # lint
-pytest tests/unit --cov      # unit tests, fails under 70% coverage
+docker compose up -d db      # PostgreSQL for the API tests
+cd server
+dotnet format whitespace . --folder --verify-no-changes
+dotnet build TradeFlow.sln -c Release
+dotnet test TradeFlow.sln -c Release --no-build -p:CollectCoverage=true   # fails under 70%
+cd ..
 cd frontend && npm ci && npm run lint && npm run build
 ```
 

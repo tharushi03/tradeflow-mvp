@@ -31,7 +31,7 @@ fix: reject trades whose settlement date precedes the trade date
 test: cover the price validation rule
 docs: describe the import pipeline
 ci: add the data quality gate
-chore: bump ruff to 0.6
+chore: bump EF Core to 10.0.17
 ```
 
 ## Pull requests
@@ -56,11 +56,25 @@ A task is done when all of these are true:
 
 | Check | Tool | Runs | Gate |
 | --- | --- | --- | --- |
-| Lint | Ruff, ESLint | Every pull request | No errors |
-| Unit + API tests | Pytest | Every pull request | All pass, coverage at least 70% |
+| Format and lint | `dotnet format`, .NET analyzers (warnings are errors), ESLint | Every pull request | No errors |
+| Unit + API tests | xUnit, against a real PostgreSQL | Every pull request | All pass, line coverage at least 70% |
 | Data quality | Great Expectations | Every pull request, every import | All expectations pass |
 | UI end-to-end | Playwright | Every pull request | All pass |
 | Performance | k6 | Merge to `main` | p95 latency under the threshold |
+
+Run the backend gates yourself before you push (the database must be up for the API tests:
+`docker compose up -d db`):
+
+```bash
+cd server
+dotnet format whitespace . --folder --verify-no-changes   # prints nothing when the format is fine
+dotnet build TradeFlow.sln -c Release                     # warnings fail the build
+dotnet test TradeFlow.sln -c Release --no-build -p:CollectCoverage=true
+```
+
+A database change needs an EF Core migration (`dotnet ef migrations add <Name>`, see
+[server/README.md](server/README.md#database-migrations)). Never edit a migration that has
+already been applied.
 
 A failing gate blocks the merge. If a gate is wrong, fix the gate in its own pull request —
 never weaken it to let your change through.

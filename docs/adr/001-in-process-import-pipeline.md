@@ -4,14 +4,19 @@
 - **Date:** 2026-12-06
 - **Deciders:** Tharushi, Deshani, Zeenath, Jude
 
+> **Update 2026-12-20:** the backend is now C#
+> ([ADR-004](004-backend-in-csharp.md)). This decision still holds; the names and paths
+> below were updated to the C# code.
+
 ## Context
 
-TradeFlow has two halves that both touch trade data: the FastAPI API and the import
+TradeFlow has two halves that both touch trade data: the ASP.NET Core API and the import
 pipeline. The pipeline reads a file, validates every row, and splits good rows from bad
 ones. Three shapes were considered.
 
-**In-process library.** The pipeline is a Python package. The API imports it and calls
-`pipeline.run_import(session, file)`. One process, one database session, one transaction.
+**In-process library.** The pipeline is a library (originally a Python package, now the C#
+project `TradeFlow.Core`). The API references it and calls it directly. One process, one
+database session, one transaction.
 
 **Standalone worker.** The pipeline runs as its own process and writes to the database
 directly. The API only records what happened.
@@ -26,18 +31,18 @@ wrong at 2am before the demo.
 
 **The pipeline is a library called in-process by the API.**
 
-`pipeline/` is a normal Python package. `backend/app/api/imports.py` calls it directly. The
-API owns the HTTP session, the database session and the transaction boundary; the pipeline
-owns the file reading, the validation rules and the row splitting.
+The pipeline is the class library `server/src/TradeFlow.Core` (`Import/` and `Validation/`).
+The API project references it and calls it directly. The API owns the HTTP request, the
+`DbContext` and the transaction boundary; the library owns the file reading, the validation
+rules and the row splitting. It has no web or database code of its own.
 
 ```
 POST /imports
-  └── backend/app/api/imports.py
-        ├── pipeline.run_import(session, upload)   ← the library
-        │     ├── loaders
-        │     ├── validators
-        │     └── splitter
-        └── commit
+  └── TradeFlow.Api (import endpoint)
+        ├── TradeFileReader.Read(bytes, fileName)    ← TradeFlow.Core
+        ├── ImportValidator.Validate(parsedFile)     ← TradeFlow.Core: valid / rejected rows
+        ├── save trades, rejected_rows, import_runs  ← TradeFlow.Data (EF Core)
+        └── SaveChanges (one transaction)
 ```
 
 ## Consequences

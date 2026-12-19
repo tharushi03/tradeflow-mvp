@@ -66,7 +66,7 @@ defect-reporting workflow. A working app with no tests would be only half done.
 | Trade CRUD | Cancel is a status change. Trades are never hard-deleted |
 | Trade list | Search, filter (date, instrument, side, status), pagination |
 | File import | CSV and JSON upload |
-| Row validation and rejection report | Rules listed in [pipeline/README.md](pipeline/README.md) |
+| Row validation and rejection report | Rules listed in [server/README.md](server/README.md#validation-rules) |
 | Import history and audit log | Who imported what, when, and the result |
 | Data quality checks | Nulls, duplicates, value ranges, freshness |
 | Automated tests | Unit, API and UI end-to-end tests |
@@ -121,7 +121,7 @@ Rs. 195.50 each from ABC Securities:
 
 ```
  ┌──────────────┐   REST    ┌───────────────────┐         ┌──────────────────┐
- │  Next.js UI  │ ────────▶ │ FastAPI trade API │ ──────▶ │    PostgreSQL    │
+ │  Next.js UI  │ ────────▶ │ ASP.NET trade API │ ──────▶ │    PostgreSQL    │
  └──────────────┘           └─────────┬─────────┘         │  trades          │
                                       │ upload            │  import_runs     │
  ┌──────────────┐           ┌─────────▼─────────┐         │  rejected_rows   │
@@ -143,8 +143,8 @@ Rs. 195.50 each from ABC Securities:
 | Part | What it does | Tool |
 | --- | --- | --- |
 | Frontend (UI) | The screens users click on: trade list, form, import page | Next.js |
-| Backend (API) | Takes requests from the screens, applies the rules, talks to the database | FastAPI (Python) |
-| Import pipeline | Reads uploaded files, checks every row, splits good from bad | Python, Pandas, Pydantic |
+| Backend (API) | Takes requests from the screens, applies the rules, talks to the database | ASP.NET Core (C#, .NET 10) |
+| Import pipeline | Reads uploaded files, checks every row, splits good from bad | C# library inside the API (`TradeFlow.Core`) |
 | Database | Keeps trades, import history, rejected rows and the change log | PostgreSQL |
 | Data quality checks | Checks the stored data stays clean: no blanks, duplicates or impossible values | Great Expectations |
 | Containers | Packs each part so it runs the same on every laptop | Docker, Docker Compose |
@@ -159,16 +159,16 @@ needs the basic idea of the rest.
 | Layer | Technology |
 | --- | --- |
 | Frontend | Next.js, TypeScript |
-| Backend API | Python, FastAPI |
-| Import and validation | Pandas, Pydantic |
+| Backend API | C#, .NET 10, ASP.NET Core minimal APIs |
+| Import and validation | C# (`TradeFlow.Core`), shared by the API and the import |
 | Data quality | Great Expectations |
-| Database | PostgreSQL, Alembic migrations |
-| Unit and API tests | Pytest, pytest-cov |
+| Database | PostgreSQL, EF Core migrations |
+| Unit and API tests | xUnit, WebApplicationFactory, coverlet |
 | UI E2E tests | Playwright |
 | Performance tests | k6 |
 | Containers | Docker, Docker Compose |
 | CI/CD | GitHub Actions |
-| Code quality | Ruff, ESLint, SonarCloud |
+| Code quality | dotnet format, .NET analyzers (warnings are errors), ESLint, SonarCloud |
 | Monitoring | Prometheus, Grafana |
 | Project and defect tracking | GitHub Projects, GitHub Issues |
 
@@ -176,17 +176,20 @@ needs the basic idea of the rest.
 
 ```
 tradeflow-mvp/
-├── backend/            # FastAPI app: trade API              → #12 #13 #16 #20 #22
-├── pipeline/           # import, validation, data quality    → #14 #17 #19 #27 #30
+├── server/             # C# backend, .NET 10 — see server/README.md
+│   ├── src/
+│   │   ├── TradeFlow.Api/    # ASP.NET Core trade API         → #12 #13 #16 #20 #22
+│   │   ├── TradeFlow.Core/   # rules, reject reasons, file reader, import validation
+│   │   │                     # — one source of truth          → #14 #17 #19
+│   │   └── TradeFlow.Data/   # EF Core entities and migrations → #8
+│   └── tests/
+│       └── TradeFlow.Tests/  # xUnit unit + API tests         → #24 #25 #26
+├── pipeline/
+│   └── sample_data/    # sample-data generator (Python script) → #9
 ├── frontend/           # Next.js UI                           → #18 #23 #28 #29
 ├── tests/
-│   ├── unit/           # Pytest, one piece of code           → #24 #25
-│   ├── api/            # Pytest + HTTPX, the backend as a user → #26
 │   ├── e2e/            # Playwright, the real website        → #33
 │   └── performance/    # k6, many users at once              → #34
-├── shared/             # schemas, validation rules, reject reasons — one source of truth
-├── db/
-│   └── migrations/     # Alembic                             → #8
 ├── monitoring/         # Prometheus + Grafana config         → #31 #36
 ├── sample-data/        # valid and invalid trade files       → #9
 ├── docs/               # architecture, test plan, decisions   → #5 #15 #41 #46
@@ -217,7 +220,8 @@ which backlog issue fills it. Start there before you add code.
 | --- | --- | --- |
 | Git | 2.30+ | Everything |
 | Docker Desktop | 4.x | Postgres and the local stack |
-| Python | 3.11+ | Backend, pipeline, tests |
+| .NET SDK | 10 | Backend and its tests |
+| Python | 3.11+ | Only to regenerate the sample data |
 | Node.js | 20+ | Frontend, Playwright |
 | k6 | 0.50+ | Performance tests |
 
@@ -234,9 +238,6 @@ commit it.
 
 ### Run the stack
 
-> **Coming with #7.** The Docker Compose file is the next thing to land. The commands below
-> are the intended interface; until then, run the services individually.
-
 ```bash
 docker compose up --build -d
 ```
@@ -244,7 +245,7 @@ docker compose up --build -d
 | Service | URL |
 | --- | --- |
 | UI | http://localhost:3000 |
-| API docs | http://localhost:8000/docs |
+| API health check | http://localhost:8000/health |
 | Grafana | http://localhost:3001 |
 
 ### Run a service on its own
@@ -254,7 +255,7 @@ docker compose up --build -d
 docker compose up -d db
 
 # API
-cd backend && pip install -r requirements.txt && uvicorn app.main:app --reload
+cd server && dotnet run --project src/TradeFlow.Api     # http://localhost:8000
 
 # Frontend
 cd frontend && npm install && npm run dev
@@ -263,7 +264,7 @@ cd frontend && npm install && npm run dev
 ### Run the tests
 
 ```bash
-cd backend && pytest ../tests/unit ../tests/api --cov   # unit + API
+cd server && dotnet test                                 # unit + API (API tests need the db running)
 cd frontend && npx playwright test ../tests/e2e          # end to end
 k6 run tests/performance/list-trades.js                  # performance
 ```
@@ -272,9 +273,9 @@ k6 run tests/performance/list-trades.js                  # performance
 
 | Check | Tool | Runs | Gate | Owner |
 | --- | --- | --- | --- | --- |
-| Lint | Ruff, ESLint | Every PR | No errors | Whoever wrote the code |
-| Unit tests + coverage | Pytest | Every PR | All pass, coverage ≥ 70% | Whoever wrote the code |
-| API tests | Pytest + HTTPX | Every PR | All pass | Zeenath |
+| Lint and format | dotnet format, .NET analyzers, ESLint | Every PR | No errors, no warnings | Whoever wrote the code |
+| Unit tests + coverage | xUnit + coverlet | Every PR | All pass, line coverage ≥ 70% | Whoever wrote the code |
+| API tests | xUnit + WebApplicationFactory, against real PostgreSQL | Every PR | All pass | Zeenath |
 | Data quality | Great Expectations | Every PR + every import | All expectations pass | Tharushi |
 | UI E2E | Playwright | Every PR | All pass | Zeenath |
 | Performance | k6 | Merge to `main` | p95 latency under the threshold | Zeenath |
