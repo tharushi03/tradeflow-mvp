@@ -27,5 +27,5 @@ dotnet run --project src/TradeFlow.Api     # http://localhost:8000/health
 ```
 
 **Status:** `/health`; the shared validation rules and reject reasons
-(`TradeFlow.Core/Validation`, ported from `shared/`); the CSV/JSON file reader
-(`TradeFlow.Core/Import`, ported from `pipeline/loaders/`).
+(`TradeFlow.Core/Validation`, from `shared/`); the CSV/JSON file reader and import row
+validation (`TradeFlow.Core/Import`, from `pipeline/loaders/` and `pipeline/validators/`).
