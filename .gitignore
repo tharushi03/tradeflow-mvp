@@ -17,6 +17,7 @@ venv/
 .mypy_cache/
 .coverage
 coverage.xml
+coverage.cobertura.xml
 htmlcov/
 *.sqlite3
 

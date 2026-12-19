@@ -3,7 +3,7 @@
   <!--
     Domain logic with no web or database code:
     reject reasons, validation rules, file reader, import validation.
-    Ported from shared/ and pipeline/ in the commits that follow.
+    Ported from the old Python shared/ and pipeline/ packages.
   -->
   <PropertyGroup>
     <RootNamespace>TradeFlow.Core</RootNamespace>
