@@ -16,4 +16,8 @@ internal static class ApiErrors
     /// <summary>An error on one field of the request body.</summary>
     public static ApiError Body(string type, string field, string message, string? input) =>
         new(type, ["body", field], message, input);
+
+    /// <summary>An error on one query parameter.</summary>
+    public static ApiError Query(string type, string field, string message, string? input) =>
+        new(type, ["query", field], message, input);
 }

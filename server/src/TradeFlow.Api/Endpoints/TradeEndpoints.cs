@@ -24,9 +24,157 @@ internal static class TradeEndpoints
     {
         var trades = app.MapGroup("/trades").WithTags("trades");
         trades.MapPost("", CreateAsync).WithSummary("Create a trade");
+        trades.MapGet("", ListAsync).WithSummary("List trades");
         trades.MapGet("/{tradeId}", GetAsync).WithSummary("Get one trade");
         trades.MapPut("/{tradeId}", AmendAsync).WithSummary("Amend a trade");
         trades.MapPost("/{tradeId}/cancel", CancelAsync).WithSummary("Cancel a trade");
+    }
+    /// <summary>
+    /// List trades with search, filtering and pagination (TMS-13).
+    /// </summary>
+    private static async Task<IResult> ListAsync(
+    TradeFlowDbContext db,
+    string? q,
+    string? instrument,
+    string? side,
+    string? status,
+    string? date_from,
+    string? date_to,
+    string? page,
+    string? page_size,
+    CancellationToken cancellationToken)
+    {
+        var errors = new List<ApiError>();
+
+        // Validate date filters.
+        var dateFrom = TradeRules.ParseDate(date_from);
+        var dateTo = TradeRules.ParseDate(date_to);
+
+        if (date_from is not null && dateFrom is null)
+        {
+            errors.Add(ApiErrors.Query(
+                "invalid_date", "date_from",
+                "Date must be YYYY-MM-DD.", date_from));
+        }
+
+        if (date_to is not null && dateTo is null)
+        {
+            errors.Add(ApiErrors.Query(
+                "invalid_date", "date_to",
+                "Date must be YYYY-MM-DD.", date_to));
+        }
+
+        // Validate side.
+        if (side is not null && side is not ("BUY" or "SELL"))
+        {
+            errors.Add(ApiErrors.Query(
+                "invalid_side", "side",
+                "Side must be BUY or SELL.", side));
+        }
+
+        // Validate status.
+        if (status is not null && status is not
+            (TradeStatus.New or TradeStatus.Amended or TradeStatus.Cancelled))
+        {
+            errors.Add(ApiErrors.Query(
+                "invalid_status", "status",
+                "Status must be NEW, AMENDED or CANCELLED.", status));
+        }
+
+        // Validate pagination.
+        if (!int.TryParse(page ?? "1", out var pageNumber) || pageNumber < 1)
+        {
+            errors.Add(ApiErrors.Query(
+                "invalid_page", "page",
+                "Page must be an integer greater than or equal to 1.", page));
+        }
+
+        if (!int.TryParse(page_size ?? "25", out var pageSize)
+            || pageSize < 1 || pageSize > 100)
+        {
+            errors.Add(ApiErrors.Query(
+                "invalid_page_size", "page_size",
+                "Page size must be between 1 and 100.", page_size));
+        }
+
+        if (errors.Count > 0)
+        {
+            return ApiErrors.Unprocessable(errors);
+        }
+
+        // Start a read-only database query.
+        IQueryable<Trade> query = db.Trades.AsNoTracking();
+
+        // Case-insensitive text search.
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var search = q.Trim()
+                .Replace("\\", "\\\\")
+                .Replace("%", "\\%")
+                .Replace("_", "\\_");
+
+            var pattern = $"%{search}%";
+
+            query = query.Where(t =>
+                EF.Functions.ILike(t.TradeId, pattern, "\\") ||
+                EF.Functions.ILike(t.Instrument, pattern, "\\") ||
+                EF.Functions.ILike(t.Counterparty, pattern, "\\") ||
+                EF.Functions.ILike(t.Trader, pattern, "\\"));
+        }
+
+        // Apply filters.
+        if (!string.IsNullOrWhiteSpace(instrument))
+        {
+            query = query.Where(t => t.Instrument == instrument);
+        }
+
+        if (side is not null)
+        {
+            query = query.Where(t => t.Side == side);
+        }
+
+        if (status is not null)
+        {
+            query = query.Where(t => t.Status == status);
+        }
+
+        if (dateFrom is { } from)
+        {
+            query = query.Where(t => t.TradeDate >= from);
+        }
+
+        if (dateTo is { } to)
+        {
+            query = query.Where(t => t.TradeDate <= to);
+        }
+
+        // Count matching trades before pagination.
+        var total = await query.CountAsync(cancellationToken);
+
+        var pages = (int)Math.Ceiling((double)total / pageSize);
+
+        // Sort newest first and retrieve the requested page.
+        var items = new List<Trade>();
+
+        if (pageNumber <= pages)
+        {
+            items = await query
+                .OrderByDescending(t => t.TradeDate)
+                .ThenByDescending(t => t.Id)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+        }
+
+        // Return the response expected by the frontend.
+        return Results.Ok(new
+        {
+            Items = items.Select(TradeResponse.From).ToList(),
+            Total = total,
+            Page = pageNumber,
+            PageSize = pageSize,
+            Pages = pages
+        });
     }
 
     private static async Task<IResult> CreateAsync(
