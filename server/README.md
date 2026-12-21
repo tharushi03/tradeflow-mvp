@@ -52,8 +52,10 @@ dotnet ef database update --project src/TradeFlow.Data --startup-project src/Tra
 
 **Status:** `GET /health` (checks PostgreSQL), `POST /trades`, `GET`/`PUT /trades/{id}` and
 `POST /trades/{id}/cancel`; shared validation rules and reject reasons (`TradeFlow.Core/Validation`);
-CSV/JSON file reader and import row validation (`TradeFlow.Core/Import`); database entities and
-initial migration (`TradeFlow.Data`).
+CSV/JSON file reader and import row validation (`TradeFlow.Core/Import`); saving an import —
+valid rows, rejected rows with their reason, and the import summary, all in one transaction
+(`TradeFlow.Api/Imports/ImportService.cs`, TMS-19); database entities and initial migration
+(`TradeFlow.Data`).
 
 ## Validation rules
 
