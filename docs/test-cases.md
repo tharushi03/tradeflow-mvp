@@ -9,7 +9,7 @@ is in [test-strategy.md](test-strategy.md).
 | --- | --- |
 | Owner | Zeenath |
 | Backlog | #15 |
-| Covers | TMS-12, 13, 14, 16, 17, 18 in full; TMS-19, 20, 22, 23, 28, 29 as drafts until they are built |
+| Covers | TMS-12, 13, 14, 16, 17, 18, 19 in full; TMS-20, 22, 23, 28, 29 as drafts until they are built |
 
 ## How to read this file
 
@@ -204,15 +204,16 @@ in TMS-33.
 | TC-18-06 | Validation | AC-18.4 | API stopped (`docker stop tradeflow-api`) | open `/trades` | a message that trades could not be loaded | Manual |
 | TC-18-07 | Boundary | AC-18.2 | 26 trades | go to the last page | 1 trade; the "next" button is disabled | Manual |
 
-## 5. Features not built yet (drafts)
+## 5. Saving an import, and features not built yet
 
-Draft cases so every criterion has a case. They are reviewed again when the feature is built.
+TMS-19 (saving an import) is built and its cases are automated. The other cases are drafts, so
+every criterion has a case; they are reviewed again when the feature is built.
 
 | ID | Type | Traces to | Steps / input | Expected | Automated |
 | --- | --- | --- | --- | --- | --- |
-| TC-19-01 | Functional | AC-19.1 | import `trades_invalid.csv` | 5 rows in `trades` (status `NEW`), 14 in `rejected_rows`, one `import_runs` row with 5 / 14 | Not yet |
-| TC-19-02 | Functional | AC-19.2 | look up a trade created by that import | it records the import run that created it | Not yet |
-| TC-19-03 | Validation | AC-19.3 | make the database fail halfway through an import | no rows from the file saved; the run is `FAILED` | Not yet |
+| TC-19-01 | Functional | AC-19.1 | import `trades_invalid.csv` | 5 rows in `trades` (status `NEW`), 14 in `rejected_rows` with their reasons, one `import_runs` row with 5 / 14 | `ImportServiceTests.SampleFileSavesValidRowsRejectedRowsAndASummary`, `.RejectedRowsKeepTheirRowNumberReasonAndOriginalValues` |
+| TC-19-02 | Functional | AC-19.2 | look up a trade created by that import | it records the import run that created it | `ImportServiceTests.EachImportedTradeRecordsTheImportThatCreatedIt` |
+| TC-19-03 | Validation | AC-19.3 | make the database fail halfway through an import (a 40-character instrument passes the rules but not the 32-character column) | no rows from the file saved; the run is `FAILED` | `ImportServiceTests.WhenSavingFailsNothingFromTheFileIsKeptAndTheRunIsFailed` |
 | TC-20-01 | Functional | AC-20.1 | create, amend, then cancel `T1001` | three audit entries with who, when, action, before and after | Not yet |
 | TC-20-02 | Functional | AC-20.2 | amend only the price | the audit entry shows old and new price | Not yet |
 | TC-22-01 | Functional | AC-22.1 | upload `trades_invalid.csv` | total 19, accepted 5, rejected 14, with reasons | Not yet |
@@ -257,7 +258,7 @@ Every acceptance criterion for the features in this file, and the cases that che
 | AC-18.2 | TC-18-02, TC-18-03, TC-18-07 | Manual |
 | AC-18.3 | TC-18-04 | Manual |
 | AC-18.4 | TC-18-05, TC-18-06 | Manual |
-| AC-19.1 – 19.3 | TC-19-01 to TC-19-03 | Not yet (TMS-19) |
+| AC-19.1 – 19.3 | TC-19-01 to TC-19-03 | Yes |
 | AC-20.1 – 20.2 | TC-20-01, TC-20-02 | Not yet (TMS-20) |
 | AC-22.1 – 22.3 | TC-22-01 to TC-22-03 | Not yet (TMS-22) |
 | AC-23.1 – 23.3 | TC-23-01 to TC-23-03 | Not yet (TMS-23) |
@@ -278,4 +279,4 @@ Cases with no automated test yet, so the team can see what is missing:
 - **TC-17-36** `currency` `LKRS` and **TC-14-19** a file of exactly 50 MB: add these to the
   existing tests.
 - **TMS-18 page** (TC-18-01 to 07): manual until the Playwright suite (TMS-33).
-- **TMS-19, 20, 22, 23, 28, 29**: draft cases; automate them with each feature.
+- **TMS-20, 22, 23, 28, 29**: draft cases; automate them with each feature.
