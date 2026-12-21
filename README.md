@@ -310,19 +310,47 @@ and the environment.
 | `severity:critical` | The app is unusable, data is lost or corrupted, or security is affected |
 | `severity:major` | A core feature is broken with no workaround |
 | `severity:minor` | A defect with a workaround, or a cosmetic problem |
+| `priority:P1` | Fix now. It blocks a merge or the demo |
+| `priority:P2` | Fix this sprint |
+| `priority:P3` | Fix if time allows, otherwise move to the backlog |
+| `status:needs-triage` | New, not checked yet. The bug template adds it |
+| `duplicate` | Same as another issue, which is linked |
+| `invalid` | Cannot be reproduced. The reason is written in the issue |
+
+**Severity is how bad the bug is; priority is how soon we fix it.** The reporter picks the
+severity. Triage confirms it and sets the priority. They usually match, but not always: a
+typo on the demo screen is minor yet can be P1.
 
 **Triage process**
 
 1. **Report** — the tester files the bug from the template and sets a severity.
-2. **Triage** — the team agrees the severity and confirms it is reproducible. Not reproducible
-   is closed as `invalid` with the reason recorded.
-3. **Assign** — a developer picks it up and links their pull request with `Closes #<n>`.
+2. **Triage** — Zeenath (QA) checks the issues labelled `status:needs-triage` every working
+   day. She reproduces the bug, confirms the `severity:` label, sets a `priority:` label and
+   removes `status:needs-triage`. Not reproducible is closed as `invalid` with the reason
+   recorded; a duplicate is closed as `duplicate` with a link to the original.
+3. **Assign** — triage assigns a developer, who links their pull request with `Fixes #<n>`.
 4. **Fix** — the fix ships with a test that fails without the change.
 5. **Re-test** — QA re-tests against the fix. A bug is closed **only after** QA re-tests it.
 6. **Report** — the test summary in `docs/test-report.md` (#41) lists every defect and its
    final status.
 
-Severity decides response order, not fix order. Critical bugs are fixed first.
+Rules:
+
+- A critical bug is posted in the group chat the same day it is filed.
+- No demo or release while a critical or major bug is open.
+- Priority decides the fix order: P1 first, then P2, then P3.
+
+```mermaid
+flowchart LR
+    R["Report<br/>bug template"] --> T{"Triage<br/>(QA, daily)"}
+    T -->|cannot reproduce| I["Close: invalid"]
+    T -->|already reported| D["Close: duplicate"]
+    T -->|confirmed| A["Assign<br/>severity + priority"]
+    A --> F["Fix<br/>PR + test"]
+    F --> Q{"QA re-test"}
+    Q -->|still broken| F
+    Q -->|works| C["Close"]
+```
 
 ## 11. Glossary
 
@@ -349,6 +377,7 @@ Severity decides response order, not fix order. Critical bugs are fixed first.
 | p95 latency | 95% of requests are faster than this time. A common speed measure |
 | Defect / bug | Something that does not work as expected |
 | Severity | How bad a bug is: critical, major or minor |
+| Priority | How soon a bug gets fixed: P1 (now), P2 (this sprint) or P3 (if time allows) |
 | Acceptance criteria | The exact conditions a feature must meet to count as done |
 | Sprint | A fixed block of work time. One week for us |
 | Backlog | The full list of work still to do |
