@@ -296,8 +296,11 @@ internal static class TradeEndpoints
     private static IResult NotFound(string tradeId) =>
         Results.Json(new { Detail = $"Trade {tradeId} not found." }, statusCode: StatusCodes.Status404NotFound);
 
-    /// <summary>Copy a trade's validated details onto the entity (everything except status).</summary>
-    private static void ApplyDetails(Trade entity, RawTrade trade)
+    /// <summary>
+    /// Copy a trade's validated details onto the entity (everything except status).
+    /// Also used by the import (ImportService), so imported trades are stored exactly the same way.
+    /// </summary>
+    internal static void ApplyDetails(Trade entity, RawTrade trade)
     {
         entity.TradeId = trade.TradeId!.Trim();
         entity.TradeDate = TradeRules.ParseDate(trade.TradeDate)!.Value;

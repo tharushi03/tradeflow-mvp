@@ -4,6 +4,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using TradeFlow.Api.Endpoints;
+using TradeFlow.Api.Imports;
 using TradeFlow.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +15,9 @@ builder.Services.AddDbContext<TradeFlowDbContext>((services, options) =>
     options.UseNpgsql(
         services.GetRequiredService<IConfiguration>().GetConnectionString("TradeFlow")
         ?? TradeFlowDatabase.DefaultConnectionString));
+
+// Saves imported files (TMS-19). The upload endpoint (TMS-22) will use it.
+builder.Services.AddScoped(services => new ImportService(services.GetRequiredService<TradeFlowDbContext>()));
 
 // snake_case JSON (trade_id, created_at), the same as the Python API and the website expect.
 builder.Services.ConfigureHttpJsonOptions(options =>
