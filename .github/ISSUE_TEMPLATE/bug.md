@@ -2,13 +2,13 @@
 name: Bug report
 about: Something in TradeFlow does not work as it should
 title: "[Bug] "
-labels: ["bug", "severity:critical"]
+labels: ["bug", "status:needs-triage"]
 assignees: ""
 ---
 
 ## Severity
 
-Choose one. This decides the response order, not the fix order.
+Choose one. Triage confirms it and adds the matching `severity:` label and a priority.
 
 - [ ] **Critical** — the app is unusable, data is lost or corrupted, or security is affected
 - [ ] **Major** — a core feature is broken with no workaround
@@ -48,6 +48,10 @@ paste the error or log here
 ## Screenshot or recording
 
 <!-- If it is a UI defect, add a screenshot or a short recording. -->
+
+## Related
+
+<!-- Backlog task or test case, e.g. TMS-13, AC-13.2. Link duplicates here too. -->
 
 ## Additional context
 
