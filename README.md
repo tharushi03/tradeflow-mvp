@@ -296,61 +296,93 @@ Each quality practice produces proof an examiner can see:
 | Monitoring | Grafana dashboard | Tharushi |
 | Defect reporting | Bug list on GitHub with history | Zeenath |
 
+
 ## 10. Defect reporting
 
 Defects are reported on GitHub Issues using the [bug template](.github/ISSUE_TEMPLATE/bug.md).
-Every bug needs the steps to reproduce, the expected result, the actual result, the severity
-and the environment.
+Every bug needs the steps to reproduce, the expected result, the actual result,
+the severity and the environment.
 
-**Labels**
+### Label convention
+
+Backlog priorities and defect severity are maintained separately, as agreed in #49.
+
+**Backlog labels**
 
 | Label | Meaning |
 | --- | --- |
-| `bug` | Something is not working |
+| `priority:must` | Essential project requirement |
+| `priority:should` | Important project requirement |
+| `priority:could` | Optional project requirement |
+
+**Defect labels**
+
+| Label | Meaning |
+| --- | --- |
+| `bug` | Something is not working as expected |
 | `severity:critical` | The app is unusable, data is lost or corrupted, or security is affected |
 | `severity:major` | A core feature is broken with no workaround |
 | `severity:minor` | A defect with a workaround, or a cosmetic problem |
-| `priority:P1` | Fix now. It blocks a merge or the demo |
-| `priority:P2` | Fix this sprint |
-| `priority:P3` | Fix if time allows, otherwise move to the backlog |
-| `status:needs-triage` | New, not checked yet. The bug template adds it |
+| `status:needs-triage` | Newly reported defect awaiting review |
 | `duplicate` | Same as another issue, which is linked |
-| `invalid` | Cannot be reproduced. The reason is written in the issue |
+| `invalid` | Report confirmed not to be a valid defect, with the reason recorded |
 
-**Severity is how bad the bug is; priority is how soon we fix it.** The reporter picks the
-severity. Triage confirms it and sets the priority. They usually match, but not always: a
-typo on the demo screen is minor yet can be P1.
+The `priority:` prefix is reserved for backlog tasks. Defects are classified
+using severity labels. Critical defects are addressed first, followed by major
+and minor defects.
 
-**Triage process**
+### Triage process
 
-1. **Report** — the tester files the bug from the template and sets a severity.
-2. **Triage** — Zeenath (QA) checks the issues labelled `status:needs-triage` every working
-   day. She reproduces the bug, confirms the `severity:` label, sets a `priority:` label and
-   removes `status:needs-triage`. Not reproducible is closed as `invalid` with the reason
-   recorded; a duplicate is closed as `duplicate` with a link to the original.
-3. **Assign** — triage assigns a developer, who links their pull request with `Fixes #<n>`.
-4. **Fix** — the fix ships with a test that fails without the change.
-5. **Re-test** — QA re-tests against the fix. A bug is closed **only after** QA re-tests it.
-6. **Report** — the test summary in `docs/test-report.md` (#41) lists every defect and its
-   final status.
+1. **Report** — the tester creates a GitHub issue using the bug template,
+   provides reproduction steps and proposes a severity.
+2. **Triage** — the designated triage reviewer reviews new defects every
+   working day, reproduces the issue, confirms the severity label and removes
+   `status:needs-triage`. Duplicate reports are linked to the original issue.
+   Invalid reports are closed with a documented reason. Reports that cannot
+   yet be reproduced remain open pending further evidence.
+3. **Assign** — the reviewer assigns the defect to the responsible developer.
+4. **Fix** — the developer investigates the root cause, implements the fix,
+   adds a regression test where applicable and creates a pull request.
+   The pull request references the defect issue.
+5. **Re-test** — a reviewer other than the developer who implemented the fix
+   verifies the original reproduction steps and checks for regressions.
+   If verification fails, the defect returns to the developer.
+6. **Close** — the defect is closed only after the fix is merged and
+   independent re-testing has passed. Verification evidence is recorded
+   in the GitHub issue.
+7. **Report** — the test summary in `docs/test-report.md` (#41) records
+   defects and their final status.
 
-Rules:
+### Defect management rules
 
-- A critical bug is posted in the group chat the same day it is filed.
-- No demo or release while a critical or major bug is open.
-- Priority decides the fix order: P1 first, then P2, then P3.
+- Every confirmed defect must have the `bug` label and one severity label.
+- Backlog priority labels must not be used to classify defect urgency.
+- Critical defects must be communicated to the team on the day they are reported.
+- Critical defects are fixed before major and minor defects.
+- No demo or release is permitted while a critical or major defect remains open.
+- A developer must not be the sole reviewer of their own defect fix.
+- Defects must not be closed before independent re-testing.
+- Use a non-closing issue reference in pull requests when verification
+  is required after merging.
+
+### Defect workflow
 
 ```mermaid
 flowchart LR
-    R["Report<br/>bug template"] --> T{"Triage<br/>(QA, daily)"}
-    T -->|cannot reproduce| I["Close: invalid"]
-    T -->|already reported| D["Close: duplicate"]
-    T -->|confirmed| A["Assign<br/>severity + priority"]
-    A --> F["Fix<br/>PR + test"]
-    F --> Q{"QA re-test"}
-    Q -->|still broken| F
-    Q -->|works| C["Close"]
+    R["Report defect"] --> T{"Triage"}
+    T -->|More evidence needed| E["Request evidence"]
+    E --> T
+    T -->|Invalid| I["Close: invalid"]
+    T -->|Duplicate| D["Close: duplicate"]
+    T -->|Confirmed| A["Confirm severity and assign"]
+    A --> F["Fix and regression test"]
+    F --> P["Pull request and CI"]
+    P --> Q{"Independent re-test"}
+    Q -->|Failed| F
+    Q -->|Passed| S["Record verification evidence"]
+    S --> C["Merge if pending and close"]
 ```
+
 
 ## 11. Glossary
 
@@ -377,7 +409,7 @@ flowchart LR
 | p95 latency | 95% of requests are faster than this time. A common speed measure |
 | Defect / bug | Something that does not work as expected |
 | Severity | How bad a bug is: critical, major or minor |
-| Priority | How soon a bug gets fixed: P1 (now), P2 (this sprint) or P3 (if time allows) |
+| Priority | Importance of a backlog task: must, should or could |
 | Acceptance criteria | The exact conditions a feature must meet to count as done |
 | Sprint | A fixed block of work time. One week for us |
 | Backlog | The full list of work still to do |
