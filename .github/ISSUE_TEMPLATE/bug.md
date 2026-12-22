@@ -8,7 +8,8 @@ assignees: ""
 
 ## Severity
 
-Choose one. Triage confirms it and adds the matching `severity:` label and a priority.
+Choose one. Triage confirms it and adds the matching `severity:` label.
+Backlog priority labels are not used to classify defects.
 
 - [ ] **Critical** — the app is unusable, data is lost or corrupted, or security is affected
 - [ ] **Major** — a core feature is broken with no workaround
