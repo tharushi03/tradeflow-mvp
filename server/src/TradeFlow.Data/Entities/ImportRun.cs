@@ -24,6 +24,9 @@ public class ImportRun
     public DateTimeOffset StartedAt { get; set; }
 
     public DateTimeOffset? FinishedAt { get; set; }
+
+    /// <summary>The data quality report (TMS-30) as JSON (jsonb). Null until the import has completed.</summary>
+    public string? QualityReport { get; set; }
 }
 
 /// <summary>The allowed values of <see cref="ImportRun.Status"/>.</summary>

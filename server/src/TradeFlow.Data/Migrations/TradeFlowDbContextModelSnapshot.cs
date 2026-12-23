@@ -110,6 +110,10 @@ namespace TradeFlow.Data.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("imported_by");
 
+                    b.Property<string>("QualityReport")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("quality_report");
+
                     b.Property<int>("RejectedCount")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
