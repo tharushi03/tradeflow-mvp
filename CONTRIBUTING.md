@@ -58,7 +58,7 @@ A task is done when all of these are true:
 | --- | --- | --- | --- |
 | Format and lint | `dotnet format`, .NET analyzers (warnings are errors), ESLint | Every pull request | No errors |
 | Unit + API tests | xUnit, against a real PostgreSQL | Every pull request | All pass, line coverage at least 70% |
-| Data quality | Great Expectations | Every pull request, every import | All expectations pass |
+| Data quality | C# SQL checks: the suite on the trades table and a report per import | Every pull request (tests), every import (report) | All checks pass |
 | UI end-to-end | Playwright | Every pull request | All pass |
 | Performance | k6 | Merge to `main` | p95 latency under the threshold |
 

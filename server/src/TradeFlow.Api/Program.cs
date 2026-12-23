@@ -45,6 +45,7 @@ app.UseCors();
 app.MapHealthEndpoints();
 app.MapTradeEndpoints();
 app.MapImportEndpoints();
+app.MapDataQualityEndpoints();
 
 app.Run();
 

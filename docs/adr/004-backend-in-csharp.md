@@ -56,9 +56,10 @@ and [ADR-003](003-stable-reject-reason-codes.md) still hold; only their paths ch
 - The sample data generator (`pipeline/sample_data/generate.py`) is still a Python script.
   That is fine: it is a tool, not part of the app. Port it only if it gets in the way.
 - Python-only tools in the plan need a .NET choice: FsCheck instead of Hypothesis for
-  property-based tests, and Stryker.NET for mutation testing. Great Expectations (#27) can
-  still run as a separate Python check against the database, or be replaced by SQL checks
-  in xUnit — decide when #27 starts.
+  property-based tests, and Stryker.NET for mutation testing. **Decided (2026-12-23):** Great
+  Expectations (#27) is replaced by C# SQL checks: `DataQualitySuite` on the whole trades
+  table (`GET /data-quality`) and a report stored with every import (#30). Same language, same
+  tests, same CI, and no Python in the backend.
 
 ## Related
 

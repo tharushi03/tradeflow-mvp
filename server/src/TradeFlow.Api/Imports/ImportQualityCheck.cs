@@ -103,7 +103,8 @@ internal static class ImportQualityCheck
         return new ImportQualityReport(importRunId, DateTimeOffset.UtcNow, checks.TrueForAll(c => c.Passed), checks);
     }
 
-    private static async Task<QualityCheckResult> CheckAsync(
+    /// <summary>Run one check: an SQL count of the rows that break it (0 means passed). Also used by the table-wide suite.</summary>
+    internal static async Task<QualityCheckResult> CheckAsync(
         TradeFlowDbContext db, string name, string description, FormattableString sql, CancellationToken cancellationToken)
     {
         var failing = await db.Database.SqlQuery<int>(sql).SingleAsync(cancellationToken);
