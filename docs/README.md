@@ -5,19 +5,19 @@ Everything that explains *why* the system is the way it is.
 | Document | Purpose | Owner | Issue |
 | --- | --- | --- | --- |
 | [`role-views.md`](role-views.md) | The architecture from four role perspectives, with the technique at every step | Tharushi | #46 |
-| [`test-strategy.md`](test-strategy.md) | The test plan: levels, techniques, traceability, entry and exit criteria | Zeenath | #5, #6, #15 |
+| [`test-plan.md`](test-plan.md) | The one-page test plan: scope, levels, tools, environments, entry and exit criteria | Zeenath | #5 |
+| [`test-strategy.md`](test-strategy.md) | The detail behind the plan: each test level and technique, with examples | Zeenath | #5 |
 | [`adr/`](adr/) | Architecture decision records | All | — |
-| `test-plan.md` | Test scope, levels, tools, entry and exit criteria | Zeenath | #5 |
-| `test-cases.md` | Functional, validation and boundary cases, each traced to an acceptance criterion | Zeenath | #15 |
+| [`test-cases.md`](test-cases.md) | Functional, validation and boundary cases, each traced to an acceptance criterion | Zeenath | #15 |
 | `test-report.md` | Final results: coverage, performance, defects | Zeenath | #41 |
 | `architecture.md` | Software architecture and component diagrams | Chamal | #46 |
 | `data-pipeline.md` | How a file becomes stored and rejected rows | Chamal | #46 |
 | `wbs.md` | Work breakdown structure | Chamal | #46 |
 
-`role-views.md` and `test-strategy.md` exist now and overlap deliberately with
-`test-plan.md` and `architecture.md`. They are the **working draft**: the diagrams and the
-plan that the rest of the team will build against. When `test-plan.md` (#5) and
-`architecture.md` (#46) land, they should absorb this content rather than duplicate it.
+`test-plan.md` is the short plan and `test-strategy.md` the detail behind it; the plan links
+to the strategy instead of repeating it. `role-views.md` overlaps deliberately with
+`architecture.md`: when `architecture.md` (#46) lands, it should absorb that content rather
+than duplicate it.
 
 ## Conventions
 
@@ -32,7 +32,8 @@ plan that the rest of the team will build against. When `test-plan.md` (#5) and
 | Document | Status |
 | --- | --- |
 | [`role-views.md`](role-views.md) | Draft — three open questions for the team meeting |
-| [`test-strategy.md`](test-strategy.md) | Draft — levels and techniques agreed, thresholds still to confirm |
+| [`test-plan.md`](test-plan.md) | Agreed for Sprints 1 and 2; reviewed at each sprint review |
+| [`test-strategy.md`](test-strategy.md) | Levels and techniques agreed; the k6 thresholds are set in #34 |
 | [`adr/`](adr/) | Three ADRs proposed, none accepted yet |
 | The rest | Written as their issues land |
 

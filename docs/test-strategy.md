@@ -1,7 +1,9 @@
 # Test strategy
 
-The plan for proving TradeFlow works. Companion to [`role-views.md`](role-views.md), which
-shows the architecture this plan is layered on top of.
+How we prove TradeFlow works: the levels and techniques in detail. The one-page plan (scope,
+tools, environments, entry and exit criteria) is [`test-plan.md`](test-plan.md); this document
+is the detail behind it. Companion to [`role-views.md`](role-views.md), which shows the
+architecture this plan is layered on top of.
 
 | | |
 | --- | --- |
@@ -21,7 +23,7 @@ minutes to fix. The same bug found during the demo costs the team a slot in the 
 flowchart TB
     L5["L5 · E2E<br/><b>Playwright</b><br/>~4 critical journeys<br/>minutes"]
     L4["L4 · API<br/><b>xUnit + WebApplicationFactory</b><br/>every endpoint, happy + error<br/>seconds"]
-    L3["L3 · Integration<br/><b>Testcontainers — real Postgres</b><br/>transactions, idempotency<br/>seconds"]
+    L3["L3 · Integration<br/><b>real PostgreSQL 16</b><br/>transactions, idempotency<br/>seconds"]
     L2["L2 · Component<br/><b>loader · normaliser · splitter</b><br/>golden files, invariants<br/>milliseconds"]
     L1["L1 · Unit<br/><b>rules · services · state machine</b><br/>milliseconds"]
 
@@ -81,7 +83,8 @@ beyond a fixture file. If a unit test needs Postgres, it is an L3 test.
 ### L3 — Integration tests
 
 **Owner:** Tharushi (write path) and Deshani (repositories). **Runs:** every PR. **Tool:**
-Testcontainers — a real Postgres in a container, not a mock and not SQLite.
+a real PostgreSQL 16 in Docker (`docker compose up -d db` locally, a service container in
+CI), not a mock and not SQLite. The test database is rebuilt from the migrations on every run.
 
 | Scenario | Technique | What it catches |
 | --- | --- | --- |
@@ -92,7 +95,7 @@ Testcontainers — a real Postgres in a container, not a mock and not SQLite.
 | Rejected row persistence | **Integration** — the reason key is stored, not a message | Free-text reasons sneaking back in |
 | Audit log | **Integration** — the row is written inside the same transaction | An audit row surviving a rolled-back trade |
 
-> **Why Testcontainers and not SQLite:** the validation rules compare dates and decimals.
+> **Why a real PostgreSQL and not SQLite:** the validation rules compare dates and decimals.
 > SQLite's type affinity and lack of true `NUMERIC` will happily accept values Postgres
 > rejects, so a suite that passes on SQLite can still ship a broken migration. The
 > container costs a few seconds per run and buys the truth.
@@ -110,7 +113,7 @@ Every endpoint gets both cases. The error cases are the ones that earn their kee
 | `GET /trades` | Returns a page | Filters by date, instrument, side, status; an unknown filter returns `422`, not an empty page; pagination past the end returns an empty page, not an error |
 | `GET /trades/{id}` | Returns the trade | Unknown ID returns `404` |
 | `PUT /trades/{id}` | Amends and writes an audit row | Amending a cancelled trade returns `409`; unknown ID returns `404` |
-| `POST /trades/{id}/cancel` | Sets `CANCELLED` | Cancelling twice returns `409`; nothing is ever hard-deleted |
+| `POST /trades/{id}/cancel` | Sets `CANCELLED` | Cancelling twice is harmless (still `200`, nothing changes); unknown ID returns `404`; nothing is ever hard-deleted |
 | `POST /imports` | Accepts a valid file, returns accepted and rejected counts | An empty file, a file with unknown headers and a malformed file each return a clear error, not a `500` |
 | `GET /imports` | Lists import runs | — |
 | `GET /health` | Returns `200` | — |
@@ -301,12 +304,14 @@ works.
 | E2E becomes flaky | The gate stops being trusted, so people ignore it | No fixed timeouts, independent test data, quarantined flakes fixed rather than retried |
 | The pipeline is tested only through the API | Root causes are slow to find | L2 in full, so a bad row is diagnosed without the API in the way |
 | Coverage gate becomes a target | Tests written to hit lines | Mutation score reported alongside, and reviewed at the Sprint 2 review |
-| Integration tests are slow, so they get skipped | The layer that catches SQL and transaction bugs goes dark | Testcontainers, run in parallel, cached between runs |
+| Integration tests are slow, so they get skipped | The layer that catches SQL and transaction bugs goes dark | They run in CI on every PR against a PostgreSQL service container, and `REQUIRE_TEST_DB=1` fails the job instead of skipping them |
 
 ---
 
 ## Related documents
 
+- [`test-plan.md`](test-plan.md) — the one-page plan: scope, tools, environments, entry and exit criteria
+- [`test-cases.md`](test-cases.md) — the test cases, traced to the acceptance criteria
 - [`role-views.md`](role-views.md) — the four role perspectives and the seam contract
 - [`adr/`](adr/) — the three decisions this plan depends on
 - [`../README.md`](../README.md#9-testing-and-quality) — the quality gates summary
