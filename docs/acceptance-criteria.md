@@ -94,7 +94,7 @@ Shared definitions used below:
 
 ## 5. Data quality
 
-**TMS-27 Great Expectations suite**
+**TMS-27 Data quality suite on the trades table**
 - AC-27.1 Given the `trades` table, when the suite runs, then it checks for empty required fields, duplicate trade IDs, values out of range and invalid side/status/currency.
 - AC-27.2 Given a bad row inserted on purpose, when the suite runs, then the matching expectation fails.
 
