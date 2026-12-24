@@ -72,7 +72,7 @@ flowchart TB
         NORM["2 · Normaliser<br/><b>map columns, coerce types</b>"]
         VAL["3 · Validator<br/><b>rule engine — one reason per row</b>"]
         SPLIT["4 · Splitter<br/><b>valid rows / rejected rows</b>"]
-        DQ["5 · Data quality<br/><b>Great Expectations</b>"]
+        DQ["5 · Data quality<br/><b>C# SQL checks</b>"]
     end
 
     DB[("PostgreSQL<br/>trades · rejected_rows · import_runs")]
@@ -100,7 +100,7 @@ flowchart TB
 | 2 | Normaliser | **Table-driven** column-mapping tests + **property-based** (FsCheck) over type coercion | `"500"` silently becoming `500.0`, `""` becoming `None` |
 | 3 | Validator | **Boundary value analysis** on dates and numbers, **equivalence partitioning** on enums, **property-based** over generated rows | `settlement_date == trade_date` treated as invalid; `price = 0` slipping through |
 | 4 | Splitter | **Reconciliation invariant** — `accepted + rejected == rows read`, always; **metamorphic** — permuting the file's row order must not change the counts | A row silently dropped between read and split |
-| 5 | Data quality | **Great Expectations** suite on the `trades` table — nulls, uniqueness, ranges, freshness | Two trades sharing an ID; a column that drifts after the code is written |
+| 5 | Data quality | **Data quality suite** (C# SQL checks) on the `trades` table — nulls, uniqueness, ranges, freshness | Two trades sharing an ID; a column that drifts after the code is written |
 | Persist | Write path | **Integration** against real Postgres (Testcontainers); **idempotency** — the same file twice must not double-insert | A migration that works on SQLite and breaks on Postgres |
 | Whole | Performance | **k6** — 100,000-row import; **soak** — repeated imports do not leak | The import is correct but takes 40 minutes |
 

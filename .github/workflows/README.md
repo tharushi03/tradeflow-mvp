@@ -7,8 +7,9 @@ request cannot be merged and the change never reaches `main` or staging.
 
 | Workflow | Trigger | Runs | Gate | Issue |
 | --- | --- | --- | --- | --- |
-| `lint-and-test.yml` | every pull request | `backend`: `dotnet format`, build, xUnit unit, API and data quality tests with coverage. `frontend`: ESLint and build. `e2e`: Playwright against the whole stack | Format clean, no warnings, all tests pass, coverage ≥ 70% | #10, #32 |
-| `data-quality.yml` | every pull request | Great Expectations suite | All expectations pass | #27, #32 |
+| `lint-and-test.yml` | every pull request | `dotnet format`, build, xUnit unit + API tests with coverage; ESLint and build for the frontend | Format clean, no warnings, all tests pass, coverage ≥ 70% | #10 |
+| `data-quality.yml` | every pull request | Not needed: the data quality checks (#27, #30) are xUnit tests in `lint-and-test.yml` | All checks pass | #27, #32 |
+| `e2e.yml` | every pull request | Playwright | All specs pass | #32, #33 |
 | `performance.yml` | merge to `main` | k6 | p95 latency under the agreed threshold | #32, #34 |
 | `deploy-staging.yml` | merge to `main` | Docker build, deploy | Staging URL updates | #35 |
 | `sonarqube.yml` | every pull request | SonarCloud | Quality gate passes | #37 |

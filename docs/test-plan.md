@@ -82,7 +82,7 @@ Named here; explained with examples in [`test-strategy.md` §3](test-strategy.md
 | Database for tests | PostgreSQL 16 (Docker locally, a service container in CI) |
 | Browser tests | Playwright |
 | Load tests | k6 |
-| Data quality | To decide when #27 starts: Great Expectations as a separate Python check, or SQL checks in xUnit ([ADR-004](adr/004-backend-in-csharp.md)) |
+| Data quality | C# SQL checks: the suite on the trades table (`GET /data-quality`, #27) and a report per import (#30). Decided instead of Great Expectations ([ADR-004](adr/004-backend-in-csharp.md)) |
 | Code style and static checks | `dotnet format`, .NET analyzers (warnings are errors), ESLint |
 | CI | GitHub Actions: the `backend` and `frontend` jobs must pass before a merge |
 | Defects | GitHub Issues with the bug template and triage labels ([README §10](../README.md#10-defect-reporting)) |
@@ -164,7 +164,7 @@ with the cases that were blocked.
 | Coverage is hit without real checks | Review tests in PRs; mutation testing on the rules if time allows |
 | E2E tests become flaky and get ignored | No fixed waits, independent data, flaky tests fixed rather than retried |
 | Features land late (TMS-13, 20, 22), so their tests land late | Draft cases already exist in `test-cases.md`; tests are written with the feature |
-| Data quality tooling is undecided after the move to C# | Decide at the start of #27 ([ADR-004](adr/004-backend-in-csharp.md)) |
+| Data quality checks only run when someone asks | They run in the tests on every PR, and every import stores its own report (#30) |
 
 The longer list, with the impact of each risk, is in
 [`test-strategy.md` §7](test-strategy.md#7-risks-in-the-test-plan).
