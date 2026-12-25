@@ -35,6 +35,9 @@ internal sealed record ImportResult(
     string? Error)
 {
     public static ImportResult FileError(string message) => new(ImportOutcome.FileRejected, null, 0, 0, 0, [], message);
+
+    /// <summary>The data quality report (TMS-30). Set only when the outcome is Completed.</summary>
+    public ImportQualityReport? Quality { get; init; }
 }
 
 /// <summary>
@@ -130,9 +133,17 @@ internal sealed class ImportService(TradeFlowDbContext db)
                 "The import could not be saved, so no rows from this file were imported. Try again.");
         }
 
+        // 5. Check what was stored and keep the report with the run (TMS-30).
+        var quality = await ImportQualityCheck.RunAsync(db, run.Id, cancellationToken);
+        run.QualityReport = JsonSerializer.Serialize(quality, ImportQualityCheck.JsonOptions);
+        await db.SaveChangesAsync(cancellationToken);
+
         return new ImportResult(
             ImportOutcome.Completed, run.Id, result.Total, result.Valid.Count, result.Rejected.Count,
-            result.Rejected, null);
+            result.Rejected, null)
+        {
+            Quality = quality,
+        };
     }
 
     private async Task<List<string>> ExistingTradeIdsAsync(ParsedFile file, CancellationToken cancellationToken)

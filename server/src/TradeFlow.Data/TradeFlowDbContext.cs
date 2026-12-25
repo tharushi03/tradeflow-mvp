@@ -72,6 +72,7 @@ public class TradeFlowDbContext(DbContextOptions<TradeFlowDbContext> options) : 
             e.Property(r => r.AcceptedCount).HasDefaultValue(0);
             e.Property(r => r.RejectedCount).HasDefaultValue(0);
             e.Property(r => r.StartedAt).HasDefaultValueSql("now()");
+            e.Property(r => r.QualityReport).HasColumnType("jsonb");
             e.HasIndex(r => r.StartedAt).HasDatabaseName("ix_import_runs_started_at");
         });
 

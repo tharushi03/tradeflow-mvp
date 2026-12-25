@@ -146,7 +146,7 @@ Rs. 195.50 each from ABC Securities:
 | Backend (API) | Takes requests from the screens, applies the rules, talks to the database | ASP.NET Core (C#, .NET 10) |
 | Import pipeline | Reads uploaded files, checks every row, splits good from bad | C# library inside the API (`TradeFlow.Core`) |
 | Database | Keeps trades, import history, rejected rows and the change log | PostgreSQL |
-| Data quality checks | Checks the stored data stays clean: no blanks, duplicates or impossible values | Great Expectations |
+| Data quality checks | Checks the stored data stays clean: no blanks, duplicates or impossible values | C# SQL checks |
 | Containers | Packs each part so it runs the same on every laptop | Docker, Docker Compose |
 | CI/CD pipeline | Runs all checks on every code change and only ships what passes | GitHub Actions |
 | Monitoring | Live dashboard: how busy the app is, errors, speed, import results | Prometheus, Grafana |
@@ -161,7 +161,7 @@ needs the basic idea of the rest.
 | Frontend | Next.js, TypeScript |
 | Backend API | C#, .NET 10, ASP.NET Core minimal APIs |
 | Import and validation | C# (`TradeFlow.Core`), shared by the API and the import |
-| Data quality | Great Expectations |
+| Data quality | C# SQL checks: a suite on the trades table, a report per import |
 | Database | PostgreSQL, EF Core migrations |
 | Unit and API tests | xUnit, WebApplicationFactory, coverlet |
 | UI E2E tests | Playwright |
@@ -276,7 +276,7 @@ k6 run tests/performance/list-trades.js                  # performance
 | Lint and format | dotnet format, .NET analyzers, ESLint | Every PR | No errors, no warnings | Whoever wrote the code |
 | Unit tests + coverage | xUnit + coverlet | Every PR | All pass, line coverage ≥ 70% | Whoever wrote the code |
 | API tests | xUnit + WebApplicationFactory, against real PostgreSQL | Every PR | All pass | Zeenath |
-| Data quality | Great Expectations | Every PR + every import | All expectations pass | Tharushi |
+| Data quality | C# SQL checks | Every PR (tests) + every import (report) | All checks pass | Tharushi |
 | UI E2E | Playwright | Every PR | All pass | Zeenath |
 | Performance | k6 | Merge to `main` | p95 latency under the threshold | Zeenath |
 

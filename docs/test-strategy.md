@@ -161,7 +161,7 @@ journeys that would be embarrassing to break and nothing else.
 | 100k-row import | k6 | Completes inside the agreed time | The real test of the pipeline |
 | Soak | k6 | No memory growth over repeated imports | Catches a connection or file-handle leak |
 | API error rate | k6 | No `5xx` under normal load | Any `5xx` under load is a bug, not a statistic |
-| Data quality on the trades table | Great Expectations | All expectations pass | Runs on every PR and after every import |
+| Data quality on the trades table | C# SQL checks (`DataQualitySuite`, `GET /data-quality`) | All checks pass | The suite runs in the tests on every PR; each import keeps its own report (#30) |
 
 ---
 
@@ -224,7 +224,7 @@ is not verified, and we say so rather than pretending.
 | AC-10 | A file with a broken row gives a clear error, not a crash | L2, L4 | `test_loaders_malformed` | #14, #26 |
 | AC-11 | The import summary shows accepted and rejected counts | L2, L3, L5 | `test_import_summary`, `import.spec.ts` | #19, #33 |
 | AC-12 | Each rejected row shows its reason | L2, L5 | `test_rejected_rows`, `import.spec.ts` | #19, #28, #33 |
-| AC-13 | The stored data has no nulls, duplicates or out-of-range values | L3, L6 | Great Expectations suite | #27, #30 |
+| AC-13 | The stored data has no nulls, duplicates or out-of-range values | L3, L6 | Data quality suite and per-import report | #27, #30 |
 | AC-14 | A 100k-row import completes within the agreed time | L6 | `import-100k.js` | #34 |
 | AC-15 | A failing check blocks the merge | CI | The CI workflow itself | #10, #32 |
 
@@ -279,7 +279,7 @@ documentation is updated.
 
 | Owner | Suites | Issues |
 | --- | --- | --- |
-| **Tharushi** — Data | L2 in full, L1 for the rules, L3 for the write path, the Great Expectations suite, the k6 import script | #9, #14, #17, #19, #24, #27, #30, #34 |
+| **Tharushi** — Data | L2 in full, L1 for the rules, L3 for the write path, the data quality suite, the k6 import script | #9, #14, #17, #19, #24, #27, #30, #34 |
 | **Deshani** — SE | L1 for the services and the state machine, L3 for the repositories, L4 for the endpoints she owns, L5 for the UI journeys | #12, #13, #16, #20, #25, #26, #33 |
 | **Zeenath** — QA | The plan, the acceptance criteria, the traceability matrix, L4 for every endpoint, the E2E suite, the k6 list test, the test report | #5, #6, #15, #26, #33, #34, #41 |
 | **Jude** — PM | The gates, the board, the risk register | — |
