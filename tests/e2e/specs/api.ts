@@ -40,6 +40,29 @@ export async function createTrade(request: APIRequestContext, trade: NewTrade): 
   expect(response.status(), await response.text()).toBe(201);
 }
 
+/** Amend a trade: PUT sends the full trade, with the changed fields. */
+export async function amendTrade(request: APIRequestContext, tradeId: string, changes: Partial<NewTrade>): Promise<void> {
+  const current = await request.get(`${API_URL}/trades/${encodeURIComponent(tradeId)}`);
+  expect(current.status(), await current.text()).toBe(200);
+  const trade = await current.json();
+  const response = await request.put(`${API_URL}/trades/${encodeURIComponent(tradeId)}`, {
+    data: {
+      trade_id: trade.trade_id,
+      trade_date: trade.trade_date,
+      settlement_date: trade.settlement_date,
+      instrument: trade.instrument,
+      side: trade.side,
+      quantity: trade.quantity,
+      price: trade.price,
+      currency: trade.currency,
+      counterparty: trade.counterparty,
+      trader: trade.trader,
+      ...changes,
+    },
+  });
+  expect(response.status(), await response.text()).toBe(200);
+}
+
 export async function cancelTrade(request: APIRequestContext, tradeId: string): Promise<void> {
   const response = await request.post(`${API_URL}/trades/${encodeURIComponent(tradeId)}/cancel`);
   expect(response.status(), await response.text()).toBe(200);
