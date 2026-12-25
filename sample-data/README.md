@@ -29,6 +29,34 @@ settlement dates a few days after the trade date.
 
 Each bad row needs a `reason` column so a test can assert the correct rule fired.
 
+## Real market data (optional)
+
+`trades_valid_*.csv` use made-up prices. For data that looks like a real trading day, build a
+file from the **Colombo Stock Exchange** instead:
+
+```bash
+python pipeline/sample_data/fetch_cse.py              # needs internet; best after 2:30 pm Colombo time
+python pipeline/sample_data/fetch_cse.py --max 1000   # at most 1,000 trades
+```
+
+This writes `cse_trades_<date>.csv` (same columns as the other files) and a raw snapshot in
+`cse/`, both git-ignored.
+
+| Column | Where it comes from |
+| --- | --- |
+| `instrument` | Real CSE symbols that traded that day (around 280) |
+| `price`, `quantity` | Real: the prices shares changed hands at, and the shares traded at each price |
+| `trade_date` | The real trading day; `settlement_date` is T+2 business days (holidays are not skipped) |
+| `counterparty` | A real CSE stockbroker firm, from the public member list |
+| `side`, `trader` | Made up, because who bought and sold is not public |
+
+The totals per share and price match the CSE's own figures. Each row is a plausible trade at a real
+price, not a copy of one real trade. The tests keep using the generated files above, because
+their values never change.
+
+To rebuild the CSV offline from a saved day:
+`python pipeline/sample_data/fetch_cse.py --from sample-data/cse/snapshot_<date>.json`
+
 ## Regenerating
 
 ```bash
