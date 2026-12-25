@@ -1,0 +1,12 @@
+{
+  "name": "tradeflow-e2e",
+  "private": true,
+  "description": "End-to-end tests (TMS-33): Playwright against the running stack (docker compose up).",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}
