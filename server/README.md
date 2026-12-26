@@ -78,3 +78,64 @@ and the file import (ADR-002). Every failure is a stable reason key (ADR-003), s
 | `currency` is a 3-letter code | `invalid_currency` |
 | `counterparty` present | `missing_counterparty` |
 | `trader` present | `missing_trader` |
+
+## Trade Audit Logging (TMS-20)
+
+TradeFlow records manual trade changes in the PostgreSQL `audit_log` table.
+
+### Supported Operations
+
+| Operation | Action | Old Values | New Values |
+|---|---|---|---|
+| Create trade | CREATE | Null | Created trade |
+| Amend trade | AMEND | Previous trade | Updated trade |
+| Cancel trade | CANCEL | Previous trade | Cancelled trade |
+
+Each audit entry records the trade identifier, action, acting user, UTC timestamp and relevant before/after values.
+
+### Acting-User Identification
+
+For the MVP, the API identifies the acting user through the `X-User` HTTP request header.
+
+- Missing or blank usernames default to `anonymous`.
+- Usernames are trimmed and limited to 64 characters.
+- The acting user is separate from the trader recorded in the trade.
+- The frontend provides a temporary acting-user selector using local storage.
+
+This mechanism is not authenticated and must not be treated as verified user identity. Future authentication will replace this temporary approach. Frontend mutation requests must include the acting-user header when implemented.
+
+### Transaction Integrity
+
+Trade changes and their corresponding audit entries are saved within the same database transaction. If audit logging fails, the trade operation is rolled back.
+
+PostgreSQL row-level locking is used during amendment and cancellation operations to maintain consistent audit history when multiple requests modify the same trade.
+
+Rejected operations do not create successful audit entries. Repeated cancellation requests do not create duplicate cancellation records.
+
+### Testing
+
+The implementation includes 16 PostgreSQL integration tests covering:
+
+- Trade creation, amendment and cancellation audit records.
+- Acting-user identification.
+- Previous and updated trade values.
+- Invalid and duplicate operations.
+- Transaction rollback.
+- Concurrent amendments.
+- Concurrent cancellations.
+- Concurrent amendment and cancellation.
+
+Local verification completed on 26 December 2026:
+
+- Backend build: Passed.
+- Audit integration tests: 16 passed, 0 failed, 0 skipped.
+- Full backend regression tests: 220 passed, 0 failed, 0 skipped.
+- Frontend lint and TypeScript validation: Passed.
+- Frontend production build: Passed.
+
+### Known Limitations
+
+- Acting-user identity is client-supplied and unauthenticated until authentication is implemented.
+- Concurrent request tests verify resulting database states and audit consistency but do not guarantee overlap at the exact database-locking point.
+- Row-level locking does not provide client-side stale-update detection.
+- Import audit logging is outside the scope of TMS-20.

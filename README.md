@@ -67,7 +67,8 @@ defect-reporting workflow. A working app with no tests would be only half done.
 | Trade list | Search, filter (date, instrument, side, status), pagination |
 | File import | CSV and JSON upload |
 | Row validation and rejection report | Rules listed in [server/README.md](server/README.md#validation-rules) |
-| Import history and audit log | Who imported what, when, and the result |
+| Trade audit log | Records who performed CREATE, AMEND and CANCEL operations, when they occurred, and the before/after values |
+| Import history | Who imported what, when, and the result |
 | Data quality checks | Nulls, duplicates, value ranges, freshness |
 | Automated tests | Unit, API and UI end-to-end tests |
 | CI/CD with quality gates | Merge and deploy are blocked when a gate fails |

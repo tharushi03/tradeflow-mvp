@@ -50,9 +50,13 @@ public abstract class PostgresApiTest
 
     protected Task<ApiResult> GetAsync(string path) => SendAsync(HttpMethod.Get, path);
 
-    protected Task<ApiResult> PostAsync(string path, object? body = null) => SendAsync(HttpMethod.Post, path, body);
+    protected Task<ApiResult> PostAsync(
+    string path, object? body = null, string? user = null) =>
+    SendAsync(HttpMethod.Post, path, body, user);
 
-    protected Task<ApiResult> PutAsync(string path, object body) => SendAsync(HttpMethod.Put, path, body);
+    protected Task<ApiResult> PutAsync(
+    string path, object body, string? user = null) =>
+    SendAsync(HttpMethod.Put, path, body, user);
 
     protected Task<ApiResult> DeleteAsync(string path) => SendAsync(HttpMethod.Delete, path);
 
@@ -64,24 +68,40 @@ public abstract class PostgresApiTest
         return created;
     }
 
-    private async Task<ApiResult> SendAsync(HttpMethod method, string path, object? body = null)
+
+    private async Task<ApiResult> SendAsync(
+        HttpMethod method,
+        string path,
+        object? body = null,
+        string? user = null)
     {
         using var client = Factory.CreateClient();
-        using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
+        using var request = new HttpRequestMessage(
+            method, new Uri(path, UriKind.Relative));
+
         if (body is not null)
         {
             request.Content = JsonContent.Create(body);
         }
 
+        if (user is not null)
+        {
+            request.Headers.Add("X-User", user);
+        }
+
         using var response = await client.SendAsync(request);
         var text = await response.Content.ReadAsStringAsync();
         var json = default(JsonElement);
+
         if (text.Length > 0)
         {
             using var document = JsonDocument.Parse(text);
             json = document.RootElement.Clone();
         }
 
-        return new ApiResult(response.StatusCode, json, text, response.Headers.Location);
+        return new ApiResult(
+            response.StatusCode, json, text,
+            response.Headers.Location);
     }
+
 }
