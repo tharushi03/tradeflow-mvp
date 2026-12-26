@@ -199,19 +199,46 @@ internal static class TradeEndpoints
             return DuplicateTradeId(tradeId);
         }
 
-        var entity = new Trade { Status = TradeStatus.New }; // always NEW, whatever the client sent
+
+        var entity = new Trade { Status = TradeStatus.New };
         ApplyDetails(entity, trade);
+
+        var changedBy = CurrentUser.Name(request);
+
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(cancellationToken);
+
         db.Trades.Add(entity);
+
         try
         {
+            // Save the trade and obtain its generated database ID.
             await db.SaveChangesAsync(cancellationToken);
+
+            // Prepare the CREATE audit record.
+            AuditTrail.Add(
+                db,
+                entity,
+                AuditTrail.Create,
+                changedBy,
+                oldValues: null);
+
+            // Save the audit record.
+            await db.SaveChangesAsync(cancellationToken);
+
+            // Commit both records together.
+            await transaction.CommitAsync(cancellationToken);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: UniqueViolation })
+        catch (DbUpdateException ex) when (
+            ex.InnerException is PostgresException { SqlState: UniqueViolation })
         {
-            return DuplicateTradeId(tradeId); // two requests with the same trade_id at the same moment
+            await transaction.RollbackAsync(cancellationToken);
+            return DuplicateTradeId(tradeId);
         }
 
-        return Results.Created($"/trades/{Uri.EscapeDataString(entity.TradeId)}", TradeResponse.From(entity));
+        return Results.Created(
+            $"/trades/{Uri.EscapeDataString(entity.TradeId)}",
+            TradeResponse.From(entity));
     }
 
     private static async Task<IResult> GetAsync(
@@ -225,23 +252,34 @@ internal static class TradeEndpoints
     /// Replace a trade's details; the status becomes AMENDED. The body is the full trade, checked
     /// with the same rules as create. Its trade_id must match the URL: a trade ID cannot change.
     /// </summary>
+
     private static async Task<IResult> AmendAsync(
-        string tradeId, HttpRequest request, TradeFlowDbContext db, CancellationToken cancellationToken)
+        string tradeId, HttpRequest request, TradeFlowDbContext db,
+        CancellationToken cancellationToken)
     {
         var (trade, bodyErrors) = await ReadTradeAsync(request, cancellationToken);
+
         if (trade is null)
         {
             return ApiErrors.Unprocessable(bodyErrors);
         }
 
         var reasons = TradeRules.Validate(trade);
+
         if (reasons.Count > 0)
         {
             return ApiErrors.Unprocessable(reasons.Select(r => ApiErrors.Body(
                 r.Key(), r.Field(), r.Message(), FieldValue(trade, r.Field()))));
         }
 
-        var entity = await FindAsync(db, tradeId, cancellationToken);
+        // Start the transaction before reading the trade.
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Lock the trade to prevent concurrent modifications.
+        var entity = await FindForUpdateAsync(
+            db, tradeId, cancellationToken);
+
         if (entity is null)
         {
             return NotFound(tradeId);
@@ -251,7 +289,8 @@ internal static class TradeEndpoints
         {
             return ApiErrors.Unprocessable(
             [
-                ApiErrors.Body("trade_id_immutable", "trade_id", "Trade ID cannot be changed.", trade.TradeId),
+                ApiErrors.Body("trade_id_immutable", "trade_id",
+                    "Trade ID cannot be changed.", trade.TradeId),
             ]);
         }
 
@@ -262,20 +301,52 @@ internal static class TradeEndpoints
                 statusCode: StatusCodes.Status409Conflict);
         }
 
+        var oldValues = AuditTrail.Snapshot(entity);
+        var changedBy = CurrentUser.Name(request);
+
+        // Update the trade.
         ApplyDetails(entity, trade);
         entity.Status = TradeStatus.Amended;
+
         await db.SaveChangesAsync(cancellationToken);
+
+        // Record the old and new values.
+        AuditTrail.Add(
+            db,
+            entity,
+            AuditTrail.Amend,
+            changedBy,
+            oldValues);
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // Commit the trade and audit record together.
+        await transaction.CommitAsync(cancellationToken);
+
         return Results.Ok(TradeResponse.From(entity));
     }
+
 
     /// <summary>
     /// Set the status to CANCELLED. The trade is kept, never deleted. Cancelling a trade that is
     /// already cancelled changes nothing and returns it as it is.
     /// </summary>
+
+
     private static async Task<IResult> CancelAsync(
-        string tradeId, TradeFlowDbContext db, CancellationToken cancellationToken)
+        string tradeId,
+        HttpRequest request,
+        TradeFlowDbContext db,
+        CancellationToken cancellationToken)
     {
-        var trade = await FindAsync(db, tradeId, cancellationToken);
+        // Start the transaction before reading the trade.
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Lock the trade to prevent concurrent modifications.
+        var trade = await FindForUpdateAsync(
+            db, tradeId, cancellationToken);
+
         if (trade is null)
         {
             return NotFound(tradeId);
@@ -283,15 +354,47 @@ internal static class TradeEndpoints
 
         if (trade.Status != TradeStatus.Cancelled)
         {
+            var oldValues = AuditTrail.Snapshot(trade);
+            var changedBy = CurrentUser.Name(request);
+
+            // Cancel the trade.
             trade.Status = TradeStatus.Cancelled;
+
+            await db.SaveChangesAsync(cancellationToken);
+
+            // Prepare the CANCEL audit record.
+            AuditTrail.Add(
+                db,
+                trade,
+                AuditTrail.Cancel,
+                changedBy,
+                oldValues);
+
             await db.SaveChangesAsync(cancellationToken);
         }
+
+        // Commit and release the database lock.
+        await transaction.CommitAsync(cancellationToken);
 
         return Results.Ok(TradeResponse.From(trade));
     }
 
+
     private static Task<Trade?> FindAsync(TradeFlowDbContext db, string tradeId, CancellationToken cancellationToken) =>
         db.Trades.SingleOrDefaultAsync(t => t.TradeId == tradeId, cancellationToken);
+
+    private static async Task<Trade?> FindForUpdateAsync(
+    TradeFlowDbContext db,
+    string tradeId,
+    CancellationToken cancellationToken)
+    {
+        var trades = await db.Trades
+            .FromSqlInterpolated(
+                $"SELECT * FROM trades WHERE trade_id = {tradeId} FOR UPDATE")
+            .ToListAsync(cancellationToken);
+
+        return trades.SingleOrDefault();
+    }
 
     private static IResult NotFound(string tradeId) =>
         Results.Json(new { Detail = $"Trade {tradeId} not found." }, statusCode: StatusCodes.Status404NotFound);
