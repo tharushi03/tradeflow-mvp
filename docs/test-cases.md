@@ -196,13 +196,13 @@ in TMS-33.
 
 | ID | Type | Traces to | Precondition | Steps | Expected | Automated |
 | --- | --- | --- | --- | --- | --- | --- |
-| TC-18-01 | Functional | AC-18.1 | 20 trades loaded | open `/trades` | table shows trade ID, date, instrument, side, quantity, price, counterparty, trader, status | Manual |
-| TC-18-02 | Functional | AC-18.2 | on page 2 | change the side filter to SELL | only SELL trades; back to page 1 | Manual |
-| TC-18-03 | Functional | AC-18.2 | 20 trades | type a trader's name in search | only that trader's trades | Manual |
-| TC-18-04 | Functional | AC-18.3 | filters set | copy the address, open it in a new tab | the same filters and results | Manual |
-| TC-18-05 | Functional | AC-18.4 | trades loaded | search for `zzzz` | a "no trades match" message, not an empty table | Manual |
+| TC-18-01 | Functional | AC-18.1 | 20 trades loaded | open `/trades` | table shows trade ID, date, instrument, side, quantity, price, counterparty, trader, status | `trade-list.spec.ts` › lists a trade with every column |
+| TC-18-02 | Functional | AC-18.2 | on page 2 | change the side filter to SELL | only SELL trades; back to page 1 | `trade-list.spec.ts` › changing a filter goes back to page 1 |
+| TC-18-03 | Functional | AC-18.2 | 20 trades | type a trader's name in search | only that trader's trades | `trade-list.spec.ts` › search narrows the list |
+| TC-18-04 | Functional | AC-18.3 | filters set | copy the address, open it in a new tab | the same filters and results | `trade-list.spec.ts` › search narrows the list (reload) |
+| TC-18-05 | Functional | AC-18.4 | trades loaded | search for `zzzz` | a "no trades match" message, not an empty table | `trade-list.spec.ts` › says so when no trade matches |
 | TC-18-06 | Validation | AC-18.4 | API stopped (`docker stop tradeflow-api`) | open `/trades` | a message that trades could not be loaded | Manual |
-| TC-18-07 | Boundary | AC-18.2 | 26 trades | go to the last page | 1 trade; the "next" button is disabled | Manual |
+| TC-18-07 | Boundary | AC-18.2 | 26 trades | go to the last page | 1 trade; the "next" button is disabled | `trade-list.spec.ts` › changing a filter goes back to page 1 (next disabled on the last page) |
 
 ## 5. Saving an import, and features not built yet
 
@@ -254,10 +254,10 @@ Every acceptance criterion for the features in this file, and the cases that che
 | AC-17.2 | TC-17-40, TC-17-42 | Yes |
 | AC-17.3 | TC-17-41 | Yes |
 | AC-17.4 | TC-17-13, TC-17-44 | Yes |
-| AC-18.1 | TC-18-01 | Manual (Playwright in TMS-33) |
-| AC-18.2 | TC-18-02, TC-18-03, TC-18-07 | Manual |
-| AC-18.3 | TC-18-04 | Manual |
-| AC-18.4 | TC-18-05, TC-18-06 | Manual |
+| AC-18.1 | TC-18-01 | Yes (Playwright) |
+| AC-18.2 | TC-18-02, TC-18-03, TC-18-07 | Yes (Playwright) |
+| AC-18.3 | TC-18-04 | Yes (Playwright) |
+| AC-18.4 | TC-18-05, TC-18-06 | TC-18-05 yes (Playwright); TC-18-06 manual (needs the API stopped) |
 | AC-19.1 – 19.3 | TC-19-01 to TC-19-03 | Yes |
 | AC-20.1 – 20.2 | TC-20-01, TC-20-02 | Not yet (TMS-20) |
 | AC-22.1 – 22.3 | TC-22-01 to TC-22-03 | Not yet (TMS-22) |
@@ -278,5 +278,5 @@ Cases with no automated test yet, so the team can see what is missing:
   come with it.
 - **TC-17-36** `currency` `LKRS` and **TC-14-19** a file of exactly 50 MB: add these to the
   existing tests.
-- **TMS-18 page** (TC-18-01 to 07): manual until the Playwright suite (TMS-33).
+- **TC-18-06** (the API is down): manual, because the test would have to stop the API.
 - **TMS-20, 22, 23, 28, 29**: draft cases; automate them with each feature.
