@@ -69,39 +69,39 @@ public abstract class PostgresApiTest
     }
 
 
-private async Task<ApiResult> SendAsync(
-    HttpMethod method,
-    string path,
-    object? body = null,
-    string? user = null)
-{
-    using var client = Factory.CreateClient();
-    using var request = new HttpRequestMessage(
-        method, new Uri(path, UriKind.Relative));
-
-    if (body is not null)
+    private async Task<ApiResult> SendAsync(
+        HttpMethod method,
+        string path,
+        object? body = null,
+        string? user = null)
     {
-        request.Content = JsonContent.Create(body);
+        using var client = Factory.CreateClient();
+        using var request = new HttpRequestMessage(
+            method, new Uri(path, UriKind.Relative));
+
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
+
+        if (user is not null)
+        {
+            request.Headers.Add("X-User", user);
+        }
+
+        using var response = await client.SendAsync(request);
+        var text = await response.Content.ReadAsStringAsync();
+        var json = default(JsonElement);
+
+        if (text.Length > 0)
+        {
+            using var document = JsonDocument.Parse(text);
+            json = document.RootElement.Clone();
+        }
+
+        return new ApiResult(
+            response.StatusCode, json, text,
+            response.Headers.Location);
     }
-
-    if (user is not null)
-    {
-        request.Headers.Add("X-User", user);
-    }
-
-    using var response = await client.SendAsync(request);
-    var text = await response.Content.ReadAsStringAsync();
-    var json = default(JsonElement);
-
-    if (text.Length > 0)
-    {
-        using var document = JsonDocument.Parse(text);
-        json = document.RootElement.Clone();
-    }
-
-    return new ApiResult(
-        response.StatusCode, json, text,
-        response.Headers.Location);
-}
 
 }
