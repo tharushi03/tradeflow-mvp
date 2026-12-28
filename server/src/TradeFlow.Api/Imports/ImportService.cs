@@ -38,6 +38,10 @@ internal sealed record ImportResult(
 
     /// <summary>The data quality report (TMS-30). Set only when the outcome is Completed.</summary>
     public ImportQualityReport? Quality { get; init; }
+
+    /// <summary>Rejected row counts grouped by stable reason key.</summary>
+    public IReadOnlyDictionary<string, int> Reasons { get; init; } =
+    new Dictionary<string, int>(StringComparer.Ordinal);
 }
 
 /// <summary>
@@ -143,6 +147,7 @@ internal sealed class ImportService(TradeFlowDbContext db)
             result.Rejected, null)
         {
             Quality = quality,
+            Reasons = result.CountByReason(),
         };
     }
 

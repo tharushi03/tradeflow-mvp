@@ -32,6 +32,14 @@ public sealed class ImportServiceTests(PostgresApiFactory factory) : PostgresApi
         Assert.Equal(ImportOutcome.Completed, result.Outcome);
         Assert.Equal((19, 5, 14), (result.Total, result.Accepted, result.Rejected));
 
+        Assert.NotEmpty(result.Reasons);
+        Assert.Equal(14, result.Reasons.Values.Sum());
+
+        foreach (var group in result.RejectedRows.GroupBy(r => r.Reason.Key()))
+        {
+            Assert.Equal(group.Count(), result.Reasons[group.Key]);
+        }
+
         await using var db = PostgresApiFactory.CreateDbContext();
         var run = await db.ImportRuns.SingleAsync();
         Assert.Equal(ImportRunStatus.Completed, run.Status);
@@ -79,6 +87,7 @@ public sealed class ImportServiceTests(PostgresApiFactory factory) : PostgresApi
         var result = await ImportSampleAsync("trades_valid_20.json");
 
         Assert.Equal((ImportOutcome.Completed, 20, 0), (result.Outcome, result.Accepted, result.Rejected));
+        Assert.Empty(result.Reasons);
         await using var db = PostgresApiFactory.CreateDbContext();
         Assert.Equal("JSON", (await db.ImportRuns.SingleAsync()).FileFormat);
         Assert.Equal(20L, PostgresApiFactory.CountTrades());
@@ -108,9 +117,33 @@ public sealed class ImportServiceTests(PostgresApiFactory factory) : PostgresApi
         var again = await ImportSampleAsync("trades_valid_20.csv");
 
         Assert.Equal((0, 20), (again.Accepted, again.Rejected));
+        Assert.Single(again.Reasons);
+        Assert.Equal(20, again.Reasons["duplicate_trade_id"]);
         Assert.All(again.RejectedRows, r => Assert.Equal("duplicate_trade_id", r.Reason.Key()));
         Assert.Equal(20L, PostgresApiFactory.CountTrades());
     }
+
+    [PostgresFact]
+    public async Task ImportSummaryGroupsRejectedRowsByStableReason()
+    {
+        const string badSide2 =
+            "T2004,2026-11-21,2026-11-25,JKH.N0000,HOLD,10,1,LKR,XYZ Capital,Kamala";
+
+        const string badPrice =
+            "T2005,2026-11-21,2026-11-25,JKH.N0000,BUY,10,0,LKR,XYZ Capital,Kamala";
+
+        var result = await ImportAsync(
+            $"{Header}\n{GoodLine1}\n{BadSideLine}\n{badSide2}\n{badPrice}\n");
+
+        Assert.Equal(ImportOutcome.Completed, result.Outcome);
+        Assert.Equal((4, 1, 3), (result.Total, result.Accepted, result.Rejected));
+
+        Assert.Equal(2, result.Reasons.Count);
+        Assert.Equal(2, result.Reasons["invalid_side"]);
+        Assert.Equal(1, result.Reasons["non_positive_price"]);
+        Assert.Equal(result.Rejected, result.Reasons.Values.Sum());
+    }
+
 
     // ------------------------------------------------------------ AC-19.2
 
@@ -139,6 +172,10 @@ public sealed class ImportServiceTests(PostgresApiFactory factory) : PostgresApi
 
         Assert.Equal(ImportOutcome.Failed, result.Outcome);
         Assert.NotNull(result.Error);
+        Assert.Equal((0, 0), (result.Accepted, result.Rejected));
+        Assert.Empty(result.Reasons);
+        Assert.Empty(result.RejectedRows);
+        Assert.Null(result.Quality);
 
         await using var db = PostgresApiFactory.CreateDbContext();
         Assert.Equal(0, await db.Trades.CountAsync());
@@ -162,9 +199,14 @@ public sealed class ImportServiceTests(PostgresApiFactory factory) : PostgresApi
         Assert.Equal(ImportOutcome.FileRejected, result.Outcome);
         Assert.Contains(message, result.Error, StringComparison.Ordinal);
         Assert.Null(result.ImportRunId);
+        Assert.Equal((0, 0, 0), (result.Total, result.Accepted, result.Rejected));
+        Assert.Empty(result.Reasons);
+        Assert.Empty(result.RejectedRows);
+        Assert.Null(result.Quality);
 
         await using var db = PostgresApiFactory.CreateDbContext();
         Assert.Equal(0, await db.ImportRuns.CountAsync());
+        Assert.Equal(0, await db.RejectedRows.CountAsync());
         Assert.Equal(0L, PostgresApiFactory.CountTrades());
     }
 
