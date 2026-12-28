@@ -1,0 +1,52 @@
+# TMS-34 — performance gate. Runs after every merge to main (and by hand from the Actions tab),
+# not on every pull request: it takes a few minutes and needs the whole stack.
+# k6 fails the job when a threshold in the script is missed (p95 latency, error rate).
+name: performance
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  list-trades:
+    name: k6 list trades
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start the stack (database, API, website)
+        run: docker compose up --build -d --wait
+
+      - name: Load test the trade list (k6, 50 users for 1 minute)
+        run: |
+          docker run --rm --network host \
+            -v "${{ github.workspace }}/tests/performance:/scripts" \
+            -e BASE_URL=http://localhost:8000 \
+            grafana/k6 run --summary-export=/scripts/list-trades-summary.json /scripts/list-trades.js
+
+      - name: Keep the k6 summary
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-list-trades
+          path: tests/performance/list-trades-summary.json
+          retention-days: 30
+
+      - name: Show the API logs
+        if: failure()
+        run: docker compose logs --no-color --tail 200 api
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
+
+  # The 100k-row import test (import-100k.js) joins here once POST /imports exists (TMS-22).
