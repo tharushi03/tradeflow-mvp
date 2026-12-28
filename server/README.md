@@ -139,3 +139,56 @@ Local verification completed on 26 December 2026:
 - Concurrent request tests verify resulting database states and audit consistency but do not guarantee overlap at the exact database-locking point.
 - Row-level locking does not provide client-side stale-update detection.
 - Import audit logging is outside the scope of TMS-20.
+
+## TMS-51 — Import Pipeline Boundary
+
+The import pipeline follows the current C# architecture instead of the original Python-based interface.
+
+### Entry point
+
+`ImportService.ImportAsync(byte[] content, string fileName, string importedBy, DateOnly? today = null, CancellationToken cancellationToken = default)`
+
+### Responsibilities
+
+**TradeFlow.Api**
+
+- Owns HTTP handling, database access and transaction management.
+- Coordinates import processing and persistence.
+- Returns the import result for use by the API endpoints.
+
+**TradeFlow.Core**
+
+- Reads CSV and JSON files.
+- Validates trade data using shared validation rules.
+- Detects duplicate trade IDs using supplied existing IDs.
+- Separates accepted and rejected rows.
+- Provides stable rejection reason keys and counts.
+- Has no dependency on HTTP or database infrastructure.
+
+### Import result
+
+The import result contains the outcome, import run ID, total rows, accepted count, rejected count, rejected row details, rejection reason counts, error information and quality report when available.
+
+Rejection counts are grouped by the primary stable reason key for each rejected row.
+
+### Transaction and failure handling
+
+- Successful imports save accepted trades and rejected rows within the same database transaction.
+- Unreadable files are rejected without creating database records.
+- Database saving failures roll back accepted trades and rejected rows.
+- A FAILED import history record is retained for traceability, consistent with AC-19.3.
+- Data quality checks run after the import transaction commits.
+
+### Known limitations
+
+If a post-commit quality check fails to execute, the imported data remains committed, and the quality report may not be available.
+
+The HTTP upload endpoint and import history endpoint are handled separately under TMS-22.
+
+### Verification
+
+- Import service, validation and quality tests: 34 passed, 0 failed, 0 skipped.
+- Backend build passed.
+- Whitespace verification passed.
+- No database schema changes or migrations required.
+- Full backend regression tests: 221 passed, 0 failed, 0 skipped.
