@@ -57,6 +57,11 @@ logs/
 # Large generated sample data (regenerate with: python pipeline/sample_data/generate.py)
 sample-data/trades_valid_100k.csv
 
+# Real CSE market data (fetch with: python pipeline/sample_data/fetch_cse.py). The data belongs
+# to the Colombo Stock Exchange, so each person fetches their own copy instead of committing it.
+sample-data/cse/
+sample-data/cse_trades_*.csv
+
 # .NET build output (server/)
 [Bb]in/
 [Oo]bj/
