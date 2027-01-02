@@ -192,3 +192,35 @@ The HTTP upload endpoint and import history endpoint are handled separately unde
 - Whitespace verification passed.
 - No database schema changes or migrations required.
 - Full backend regression tests: 221 passed, 0 failed, 0 skipped.
+
+## Import API (TMS-22)
+
+### Upload trades
+
+`POST /imports`
+
+Upload a CSV or JSON file using `multipart/form-data`.
+
+The file must be supplied using the `file` field.
+
+Optional header: `X-User` identifies the person performing the import.
+
+The response includes:
+- Import run ID
+- Import status
+- Total rows
+- Accepted rows
+- Rejected rows
+- Rejection reasons
+
+### Import history
+
+`GET /imports`
+
+Returns previous import runs, including filename, format, user, status, accepted and rejected counts, and timestamps.
+
+### Import quality report
+
+`GET /imports/{id}/quality`
+
+Returns the data quality report for a completed import.
